@@ -231,7 +231,7 @@
 
 **Acceptance criteria:**
 - [ ] Zero-shot `hf_qlora` (no adapter) and fine-tuned `hf_qlora` (with adapter) use the exact same prompt and Pydantic JSON schema contract.
-- [ ] `gemini_free` backend caches raw predictions per sample ID so interrupted free-tier runs resume cleanly and report exact `n`.
+- [ ] `gemini_free` backend caches raw predictions per sample ID (including the API-returned `model_version` to guard against silent rerouting) so interrupted free-tier runs resume cleanly and report exact `n` and served model version.
 - [ ] `run_benchmark.py` runs end-to-end locally with `--backend mock_demo --limit 10` and exports JSON + Markdown summaries.
 
 **Verification:**
@@ -253,7 +253,7 @@
 
 ### Checkpoint 3: Baselines Locked
 - [ ] Zero-shot `Qwen2.5-VL-3B-Instruct` evaluated on Kaggle/Colab T4 (`test_seen`, `test_unseen`, plus `test_unseen_real` if available).
-- [ ] `Gemini 2.5 Flash` free-tier reference evaluated on stratified subset with `n` clearly logged.
+- [ ] `Gemini 3.5 Flash-Lite` free-tier reference evaluated on stratified subset with `n` and API-returned `model_version` clearly logged.
 - [ ] Baseline metrics saved in `reports/benchmark_results.md` before starting QLoRA training.
 
 ---
@@ -310,10 +310,10 @@
 
 ## Task 12: Final Benchmark (incl. `DocILE` `test_unseen_real`), Reconciliation Ablation & Deep Automated Error Analysis
 
-**Description:** Run Zero-shot, Fine-tuned QLoRA adapter, and Gemini 2.5 Flash free tier through `run_benchmark.py` across `test_seen`, `test_unseen` (`FATURA2`), and **`test_unseen_real` (`DocILE`, `n = 250–300` single-page real B2B invoices, within `200–500`)**. Build `src/eval/error_analysis.py` (KISS) to compute **6 automated quantitative buckets** with per-field F1 breakdown, paired Zero-shot vs. Fine-tuned fixed-vs-regression audit, `needs_review` reconciliation TP/FP/FN/TN confusion matrix + FP/FN root-cause breakdown, and representative failure candidates for **8–12 anonymized/synthetic qualitative case studies**. Pair those automated outputs in `reports/error_analysis.md` with **2 dedicated non-heuristic tracks**: manual tagging of ~20–30 `DocILE` domain-gap failures (`synthetic_to_real_domain_gap`) and a separate **10–15 multi-page PDF (2–3 pages) stress-test mini-set** (`multipage_page_break_error`) run through `page_merger.py` + `reconcile_invoice()`. *(Optional if `DocILE` arrives early: add a `FATURA2`-only vs. `FATURA2 + DocILE train` domain-gap ablation in `reports/benchmark_results.md`.)*
+**Description:** Run Zero-shot, Fine-tuned QLoRA adapter, and Gemini 3.5 Flash-Lite free tier through `run_benchmark.py` across `test_seen`, `test_unseen` (`FATURA2`), and **`test_unseen_real` (`DocILE`, `n = 250–300` single-page real B2B invoices, within `200–500`)**. Build `src/eval/error_analysis.py` (KISS) to compute **6 automated quantitative buckets** with per-field F1 breakdown, paired Zero-shot vs. Fine-tuned fixed-vs-regression audit, `needs_review` reconciliation TP/FP/FN/TN confusion matrix + FP/FN root-cause breakdown, and representative failure candidates for **8–12 anonymized/synthetic qualitative case studies**. Pair those automated outputs in `reports/error_analysis.md` with **2 dedicated non-heuristic tracks**: manual tagging of ~20–30 `DocILE` domain-gap failures (`synthetic_to_real_domain_gap`) and a separate **10–15 multi-page PDF (2–3 pages) stress-test mini-set** (`multipage_page_break_error`) run through `page_merger.py` + `reconcile_invoice()`. *(Optional if `DocILE` arrives early: add a `FATURA2`-only vs. `FATURA2 + DocILE train` domain-gap ablation in `reports/benchmark_results.md`.)*
 
 **Acceptance criteria:**
-- [ ] `reports/benchmark_results.md` contains all 4 comparisons (Zero-shot, Fine-tuned, Gemini 2.5 Flash free tier, Reconciliation ablation with Error-Catch P/R) across `test_seen`, `test_unseen`, and **`test_unseen_real` (`DocILE`, `n = 250–300` real B2B invoices)**, plus latency, honest privacy/unit-economics notes, and optional `FATURA2`-only vs. `FATURA2 + DocILE train` ablation if `DocILE train` is available early.
+- [ ] `reports/benchmark_results.md` contains all 4 comparisons (Zero-shot, Fine-tuned, Gemini 3.5 Flash-Lite free tier, Reconciliation ablation with Error-Catch P/R) across `test_seen`, `test_unseen`, and **`test_unseen_real` (`DocILE`, `n = 250–300` real B2B invoices)**, plus latency, honest privacy/unit-economics notes, and optional `FATURA2`-only vs. `FATURA2 + DocILE train` ablation if `DocILE train` is available early.
 - [ ] `src/eval/error_analysis.py` computes and exports: (1) **6 automated quantitative buckets** (`json_malformed`, `header_field_drift`, `date_or_currency_format_drift`, `line_item_omission_or_hallucination`, `line_item_math_or_column_shift`, `tax_inclusive_or_discount_ambiguity`) + per-field F1 table across all splits, (2) Zero-shot vs. Fine-tuned fixed-vs-regression paired comparison, (3) `needs_review` Reconciliation TP/FP/FN/TN confusion matrix + FP/FN root-cause breakdown, and (4) candidate representative failure extraction for **8–12** qualitative case studies.
 - [ ] `reports/error_analysis.md` contains all 5 sections: (1) Quantitative Error Taxonomy (6 automated buckets + 2 dedicated tracks: ~20–30 manually tagged `DocILE` `synthetic_to_real_domain_gap` failures & 10–15 multi-page PDF [2–3 pages] stress-test mini-set for `multipage_page_break_error`) & Per-Field Breakdown, (2) Zero-Shot vs. Fine-Tuned Delta & Regression Audit, (3) Reconciliation Guardrail Confusion Matrix & FP/FN Root Causes, (4) **8–12** sharp anonymized/synthetic qualitative case studies (1–2 per major error mode; side-by-side GT vs. Zero-shot vs. Fine-tuned vs. Reconciler verdict, Root Cause, Concrete Fix — zero raw copyrighted/PII images), and (5) Data-Backed Next-Iteration Roadmap.
 - [ ] `tests/test_error_analysis.py` verifies the 6 automated bucket counts, per-field F1 aggregation, fixed-vs-regression pairing, and TP/FP/FN/TN confusion matrix counts on fixture prediction logs.

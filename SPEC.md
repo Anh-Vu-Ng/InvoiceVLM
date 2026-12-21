@@ -24,7 +24,7 @@ Build an end-to-end **Intelligent Document Processing (IDP)** portfolio project 
 2. Fine-tune **`Qwen/Qwen2.5-VL-3B-Instruct`** via **QLoRA (`fp16`)** on single-page invoices within free-tier T4 16GB VRAM limits.
 3. Support **multi-page PDFs at inference time (Approach 2)**: rasterize pages via `PyMuPDF`, run single-page extraction per page, deterministically merge via `merge_pages()`, and validate cross-page completeness with the reconciliation engine.
 4. Enforce accounting invariants with a deterministic **`Decimal` Financial Reconciliation Engine** (currency-aware tolerances, tax-inclusive detection, and explicit `skipped` state for missing fields) that flags suspicious extractions with `needs_review = True`.
-5. Deliver an **honest benchmark & error analysis** comparing Zero-shot Qwen2.5-VL-3B, Fine-tuned Qwen2.5-VL-3B, Gemini 2.5 Flash (free tier), and Reconciliation ablation on seen vs. unseen invoice layouts.
+5. Deliver an **honest benchmark & error analysis** comparing Zero-shot Qwen2.5-VL-3B, Fine-tuned Qwen2.5-VL-3B, Gemini 3.5 Flash-Lite (free tier), and Reconciliation ablation on seen vs. unseen invoice layouts.
 6. Expose the pipeline through a clean **FastAPI** backend and **vibe-coded Web UI** supporting single images and multi-page PDFs.
 
 ### Non-Goals (Out of Scope)
@@ -142,7 +142,7 @@ Four comparison runs on the exact same held-out splits (`test_seen`, `test_unsee
 
 1. **Zero-shot Baseline:** `Qwen/Qwen2.5-VL-3B-Instruct` (same prompt & schema contract)
 2. **Fine-tuned Model (Ours):** `Qwen/Qwen2.5-VL-3B-Instruct` + QLoRA adapter
-3. **Commercial Free-Tier Reference:** `Gemini 2.5 Flash` (free tier, run on a stratified rate-limited subset if quota requires — clearly labeled `n` in report)
+3. **Commercial Free-Tier Reference:** `Gemini 3.5 Flash-Lite` (`gemini-3.5-flash-lite` free tier, run on a stratified rate-limited subset if quota requires — clearly labeled `n` and API-returned `model_version` in cache/report to prevent silent model rerouting)
 4. **Reconciliation Ablation:** Fine-tuned outputs with vs. without `reconcile_invoice()` guardrail, measuring **Error-Catch Precision & Recall** (how reliably `needs_review=True` flags invoices that actually contain a ground-truth error)
 *(Optional if `DocILE` token arrives early: **Domain-Gap Ablation** comparing QLoRA trained on `FATURA2`-only vs. `FATURA2 + DocILE train` with strict zero `cluster_id`/`phash` overlap against `test_unseen_real`.)*
 
@@ -157,7 +157,7 @@ Four comparison runs on the exact same held-out splits (`test_seen`, `test_unsee
 **Honest Economics Positioning:** Do **not** claim "≥ 60% cheaper than Gemini Flash" without real GPU-hour utilization math. Commercial flash APIs are already inexpensive at low volume; benchmark notes will transparently compare **privacy / on-premise deployability, predictable latency, and schema fidelity** alongside estimated cost at low vs. high batch throughput.
 
 **Outputs:** `reports/benchmark_results.md` and a comprehensive 5-section `reports/error_analysis.md`:
-1. **Quantitative Error Taxonomy (6 Automated Buckets + 2 Dedicated Tracks) & Per-Field Breakdown** across `test_seen`, `test_unseen`, and `test_unseen_real` (Zero-shot vs. Fine-tuned vs. Gemini 2.5 Flash):
+1. **Quantitative Error Taxonomy (6 Automated Buckets + 2 Dedicated Tracks) & Per-Field Breakdown** across `test_seen`, `test_unseen`, and `test_unseen_real` (Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite):
    - *6 automated quantitative buckets* (`src/eval/error_analysis.py`): `json_malformed`, `header_field_drift` (with per-field F1 breakdown), `date_or_currency_format_drift`, `line_item_omission_or_hallucination`, `line_item_math_or_column_shift`, and `tax_inclusive_or_discount_ambiguity`.
    - *2 dedicated non-heuristic tracks*: `synthetic_to_real_domain_gap` (manually tagged on ~20–30 real failure samples from `DocILE` `test_unseen_real` covering scan noise/blur, stamps, handwriting, and non-standard layouts) and `multipage_page_break_error` (evaluated on a separate **10–15 multi-page PDF [2–3 pages] stress-test mini-set** run through `page_merger.py` + `reconcile_invoice()`, since the 3 main benchmark splits are strictly single-page).
 2. **Zero-Shot vs. Fine-Tuned Delta & Regression Audit:** Quantified counts of errors fixed by QLoRA vs. regressions introduced by fine-tuning (e.g., overfitting to synthetic `FATURA2` null-field patterns).
@@ -174,7 +174,7 @@ Four comparison runs on the exact same held-out splits (`test_seen`, `test_unsee
   - `POST /extract` → accepts image (`png`, `jpg`, `jpeg`, `webp`) or `pdf` upload; runs preprocessing/rasterization → pluggable backend → `merge_pages()` → `reconcile_invoice()` → returns `ExtractionResponse`.
 - **Pluggable Inference Backends (`src/api/inference.py`):**
   - `hf_qlora`: local/Colab GPU 4-bit Qwen2.5-VL-3B + LoRA adapter.
-  - `gemini_free`: Gemini 2.5 Flash free tier API (enables zero-GPU live demo).
+  - `gemini_free`: Gemini 3.5 Flash-Lite free tier API (enables zero-GPU live demo).
   - `mock_demo`: deterministic fixture backend (enables instant offline CPU testing & UI development).
 - **Vibe-Coded Web UI (`web/` — zero-build static HTML/CSS/JS):**
   - Served directly by FastAPI (`StaticFiles` / root route) with no Node.js build step required.
@@ -371,7 +371,7 @@ def load_jsonl_path(path: Path) -> Path:
 - [ ] **Zero Leakage Verified:** `dedup_and_split.py` generates canonical JSONL splits with verified zero `template_id` and `phash` overlap between `train` and `test_*`.
 - [ ] **Fine-Tuning Win:** Fine-tuned `Qwen2.5-VL-3B-Instruct` QLoRA adapter runs cleanly on free T4 `fp16` and beats Zero-shot baseline on **`test_unseen` Header Field F1** and **Line-Item F1**, achieving **≥ 98% JSON Validity Rate**.
 - [ ] **Real-World Generalization Evaluated:** `reports/benchmark_results.md` includes `DocILE` `test_unseen_real` (`n = 250–300` curated single-page real B2B invoices, within `200–500`) across all comparison runs, with 10–15 converted samples visually audited for schema-mapping fidelity.
-- [ ] **Reconciliation Utility Proven:** `reports/benchmark_results.md` transparently reports Reconciliation Pass Rate **and** `needs_review` Error-Catch Precision/Recall alongside the Zero-shot vs. Fine-tuned vs. Gemini 2.5 Flash free-tier comparison.
+- [ ] **Reconciliation Utility Proven:** `reports/benchmark_results.md` transparently reports Reconciliation Pass Rate **and** `needs_review` Error-Catch Precision/Recall alongside the Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite free-tier comparison.
 - [ ] **Deep Error Analysis Published:** `reports/error_analysis.md` completes all 5 required sections (6 automated buckets + 2 dedicated tracks [~20–30 manually tagged `DocILE` domain-gap failures & 10–15 multi-page PDF stress-test mini-set] + per-field breakdown, Zero-shot vs. Fine-tuned fixed-vs-regression audit, reconciler TP/FP/FN/TN confusion matrix, 8–12 anonymized/synthetic qualitative case studies with root causes & fixes, and prioritized next-iteration roadmap).
 - [ ] **End-to-End Demo:** FastAPI + vibe-coded Web UI accepts both single images and multi-page PDFs (Approach 2 merger), rendering structured fields, line items, reconciliation badges, JSON export, and latency.
 - [ ] **Portfolio Ready:** Polished `README.md` with architecture diagram, honest benchmark table, sample demo GIF/screenshots, and exact reproducibility instructions.

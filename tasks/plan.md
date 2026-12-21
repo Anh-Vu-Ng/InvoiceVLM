@@ -6,7 +6,7 @@
 
 ## Overview
 
-Build `InvoiceVLM-IDP`, a \$0-budget, 2–4 week portfolio project delivering structured B2B invoice extraction via a QLoRA fine-tuned `Qwen/Qwen2.5-VL-3B-Instruct` model, paired with a deterministic `Decimal` Financial Reconciliation Engine, Approach 2 multi-page PDF inference merging, an honest multi-baseline evaluation harness (Zero-shot vs. Fine-tuned vs. Gemini 2.5 Flash free tier + reconciliation ablation), and a FastAPI + zero-build static HTML/CSS/JS Web UI.
+Build `InvoiceVLM-IDP`, a \$0-budget, 2–4 week portfolio project delivering structured B2B invoice extraction via a QLoRA fine-tuned `Qwen/Qwen2.5-VL-3B-Instruct` model, paired with a deterministic `Decimal` Financial Reconciliation Engine, Approach 2 multi-page PDF inference merging, an honest multi-baseline evaluation harness (Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite free tier + reconciliation ablation), and a FastAPI + zero-build static HTML/CSS/JS Web UI.
 
 ## Architecture Decisions
 
@@ -68,7 +68,7 @@ Task 1: uv workspace & configs
 ### Phase 3: Evaluation Harness & Baselines
 - [ ] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)
 - [ ] Task 9: Unified Inference Backends, Canonical Prompt & Baseline Benchmark Runner (M)
-- [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen2.5-VL-3B & Gemini 2.5 Flash Free Tier)
+- [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen2.5-VL-3B & Gemini 3.5 Flash-Lite Free Tier)
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation
 - [ ] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)
@@ -94,7 +94,7 @@ Task 1: uv workspace & configs
 | Free T4 OOM or session disconnect during QLoRA | High | Enforce `batch=1`, `grad_accum=8`, `max_pixels=768*28*28`, `fp16=True`, `adamw_bnb_8bit`; run a 10–20 sample GPU smoke test before full training; save/push checkpoints periodically. |
 | `DocILE` token approval delay or converter mismatch | Medium | Run Phases 1–3 immediately on `FATURA2` while tracking `docile.rossum.ai` token approval early so `250–300` `test_unseen_real` samples are locked before Checkpoint 4; visually audit 10–15 converted `DocILE` samples immediately after running `convert_docile.py` to rule out schema-mapping errors. |
 | `FATURA2` synthetic-to-real negative transfer | Medium | Report `test_unseen` (`FATURA2` held-out templates) and `test_unseen_real` (`DocILE` zero-shot layouts) separately; if `DocILE` arrives early, run an optional `FATURA2`-only vs. `FATURA2 + DocILE train` ablation (strictly disjoint `cluster_id` & `phash`) and analyze regressions honestly in `reports/error_analysis.md`. |
-| Gemini 2.5 Flash Free Tier daily rate limits | Medium | Add `--limit` stratified sampling, polite retry/backoff, and per-sample JSONL caching so eval runs resume cleanly and report exact sample count `n`. |
+| Gemini 3.5 Flash-Lite Free Tier daily rate limits | Medium | Add `--limit` stratified sampling, polite retry/backoff, and per-sample JSONL caching so eval runs resume cleanly and report exact sample count `n`. |
 | Reconciliation false-fails on tax-inclusive or partial invoices | Medium | Use `skipped` status when required fields are `None`, emit `tax_inclusive_lines` warning when `sum(line_items) ≈ total_amount`, and apply currency-aware `Decimal` tolerances (`USD/EUR/GBP`: `0.05`, `JPY/VND`: `100`). |
 
 ## Open Questions
