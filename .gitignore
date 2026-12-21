@@ -1,0 +1,26 @@
+# Raw and processed datasets (never commit copyrighted/PII invoices)
+data/raw/
+data/processed/
+dataset/
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Model checkpoints & artifacts
+*.pt
+*.bin
+*.safetensors
+outputs/
+checkpoints/
+
+# Python / tooling caches
+.cache/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/

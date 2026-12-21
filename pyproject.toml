@@ -1,0 +1,51 @@
+[project]
+name = "invoice-vlm-idp"
+version = "0.1.0"
+description = "Structured B2B invoice extraction with QLoRA Qwen2.5-VL-3B, Decimal financial reconciliation, and multi-page PDF merging"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9",
+    "pymupdf",
+    "pillow",
+    "imagehash",
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyyaml",
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "google-genai",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+]
+train = [
+    "torch",
+    "torchvision",
+    "transformers",
+    "peft",
+    "bitsandbytes",
+    "accelerate",
+    "trl",
+    "qwen-vl-utils",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["docs/archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

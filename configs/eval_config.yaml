@@ -1,0 +1,44 @@
+seed: 42
+backend: "mock_demo"
+
+splits:
+  test_seen: "data/processed/test_seen.jsonl"
+  test_unseen: "data/processed/test_unseen.jsonl"
+  test_unseen_real: "data/processed/test_unseen_real.jsonl"
+
+docile:
+  # Official DocILE test split has withheld annotations; use val from annotated-trainval
+  source_subset: "annotated-trainval"
+  # Target sweet spot 250-300 (within 200-500 budget)
+  docile_max_test_samples: 300
+
+reconciliation:
+  default_tolerance: "0.05"
+  currency_tolerances:
+    USD: "0.05"
+    EUR: "0.05"
+    GBP: "0.05"
+    JPY: "100"
+    VND: "100"
+
+pdf:
+  dpi: 200
+  max_pages: 10
+
+gemini_free:
+  model_name: "gemini-2.5-flash"
+  max_retries: 5
+  base_delay_seconds: 4.0
+  requests_per_minute: 10
+  cache_dir: "outputs/eval_cache/gemini_free"
+
+hf_qlora:
+  base_model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  adapter_path: null
+  max_pixels: 602112
+  max_new_tokens: 1536
+  cache_dir: "outputs/eval_cache/hf_qlora"
+
+reports:
+  benchmark_markdown: "reports/benchmark_results.md"
+  error_analysis_markdown: "reports/error_analysis.md"
