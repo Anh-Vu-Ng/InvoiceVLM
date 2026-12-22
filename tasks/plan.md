@@ -60,10 +60,10 @@ Task 1: uv workspace & configs
 - [x] **Checkpoint 1:** Core Contracts Verified
 
 ### Phase 2: Data Pipeline & Leakage Guard
-- [ ] Task 5: Two-Layer Leakage Guard & Deterministic Splitter — TDD (S)
-- [ ] Task 6: `FATURA2` Converter to Canonical JSONL (S)
-- [ ] Task 7: `DocILE` Single-Page B2B Converter to Canonical JSONL (`250–300` real `test_unseen_real` samples) (S)
-- [ ] **Checkpoint 2:** Zero-Leakage Datasets Ready
+- [x] Task 5: Two-Layer Leakage Guard & Deterministic Splitter — TDD (S)
+- [x] Task 6: `FATURA2` Converter to Canonical JSONL (S)
+- [x] Task 7: `DocILE` Single-Page B2B Converter to Canonical JSONL (`300` real `test_unseen_real` + Option 1 `cluster_resplit`) (S)
+- [x] **Checkpoint 2:** Zero-Leakage Datasets Ready *(verified: `train=2276`, `val=370`, `test_seen=205`, `test_unseen=300`, `test_unseen_real=300`, 0 leakage; audited in `docs/data_pipeline_audit.md`)*
 
 ### Phase 3: Evaluation Harness & Baselines
 - [ ] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)

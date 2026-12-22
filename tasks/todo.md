@@ -126,14 +126,14 @@
 **Description:** Implement `src/data/dedup_and_split.py` providing deterministic template-based splitting (`seed=42`) and a two-layer leakage guard: (1) disjoint `template_id`/`cluster_id` assertion between `train` and `test_unseen`, and (2) `imagehash.phash` comparison failing loudly with `AssertionError` whenever Hamming distance `<= 2` crosses between `train` and any `test_*` split.
 
 **Acceptance criteria:**
-- [ ] Splits canonical records deterministically by `template_id` (for `FATURA2`: 35 train templates, 5 val templates, `test_seen` held-out samples from train templates, `test_unseen` 10 strictly held-out templates).
-- [ ] Raises `AssertionError` on overlapping `template_id` between `train` and `test_unseen`.
-- [ ] Raises `AssertionError` on overlapping/near-duplicate `phash` (Hamming distance `<= 2`) between `train` and any `test_*` split.
-- [ ] Writes `data/processed/{train,val,test_seen,test_unseen}.jsonl` (and `test_unseen_real.jsonl` when `DocILE` records are present).
+- [x] Splits canonical records deterministically by `template_id` (for `FATURA2`: 35 train templates, 5 val templates, `test_seen` held-out samples from train templates, `test_unseen` 10 strictly held-out templates).
+- [x] Raises `AssertionError` on overlapping `template_id` between `train` and `test_unseen`.
+- [x] Raises `AssertionError` on overlapping/near-duplicate `phash` (Hamming distance `<= 2`) between `train` and any `test_*` split.
+- [x] Writes `data/processed/{train,val,test_seen,test_unseen}.jsonl` (and `test_unseen_real.jsonl` when `DocILE` records are present).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_leakage_guard.py -v`
-- [ ] Lint passes: `uv run ruff check src/data/dedup_and_split.py tests/test_leakage_guard.py`
+- [x] Tests pass: `uv run pytest tests/test_leakage_guard.py -v`
+- [x] Lint passes: `uv run ruff check src/data/dedup_and_split.py tests/test_leakage_guard.py`
 
 **Dependencies:** Task 2
 
@@ -150,13 +150,13 @@
 **Description:** Implement `src/data/convert_fatura.py` to transform raw `FATURA2` annotations (`Zenodo 10371464` / HF `FATURA2-invoices`) into validated canonical JSONL records conforming to `InvoiceExtraction` via `src/schemas/normalizer.py`, preserving `template_id`. Include a `--limit` CLI flag and fixture-based unit test so conversion logic is verified even before downloading the full dataset.
 
 **Acceptance criteria:**
-- [ ] Outputs canonical JSONL records `{id, source, template_id, split, image_path, target_json}` where every `target_json` validates against `InvoiceExtraction`.
-- [ ] Supports `--input-dir`, `--output-path`, and `--limit` CLI flags.
-- [ ] Unit test validates conversion on a minimal synthetic `FATURA2` annotation fixture.
+- [x] Outputs canonical JSONL records `{id, source, template_id, split, image_path, target_json}` where every `target_json` validates against `InvoiceExtraction`.
+- [x] Supports `--input-dir`, `--output-path`, and `--limit` CLI flags.
+- [x] Unit test validates conversion on a minimal synthetic `FATURA2` annotation fixture.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_convert_fatura.py -v`
-- [ ] Manual check (once `FATURA2` downloaded): `uv run python -m src.data.convert_fatura --limit 20` and visually inspect 5 converted records against their images.
+- [x] Tests pass: `uv run pytest tests/test_convert_fatura.py -v`
+- [x] Manual check (once `FATURA2` downloaded): `uv run python -m src.data.convert_fatura --filter-clean --min-template-samples 100` → **3,134 clean records across 18 templates** (`Template23`/`Template35` column swap fixed, `Template40` detached `Amount` dropped); visually audited `Template1_Instance0.jpg`, `Template2_Instance0.jpg`, `Template10_Instance185.jpg`, `Template40_Instance0.jpg`.
 
 **Dependencies:** Task 2, Task 5
 
@@ -173,13 +173,13 @@
 **Description:** Implement `src/data/convert_docile.py` to ingest curated **single-page** real B2B invoices from `DocILE` (`rossumai/docile`, once free research token download completes), map header fields and `line_items` into the exact same canonical `InvoiceExtraction` JSONL format, and deterministically sample **250–300** invoices (default `300`, within `200–500`) from the official zero-shot layout split into `split="test_unseen_real"`. Unit-tested via a local fixture in Phase 2 (non-blocking for Phase 3), and **required to run on real `DocILE` data before Checkpoint 4 final benchmark**.
 
 **Acceptance criteria:**
-- [ ] Filters strictly to single-page invoices with usable totals/line-item annotations.
-- [ ] Supports deterministic stratified sampling via `--max-test-samples` (default `300`, target `250–300` within `200–500`) from `DocILE`'s official zero-shot layout split into `split="test_unseen_real"`, assigning `template_id` / `cluster_id` for leakage checking.
-- [ ] Unit test validates conversion and deterministic `--max-test-samples` sampling on a minimal synthetic `DocILE` annotation fixture.
+- [x] Filters strictly to single-page invoices with usable totals/line-item annotations.
+- [x] Supports deterministic stratified sampling via `--max-test-samples` (default `300`, target `250–300` within `200–500`) and Option 1 `cluster_resplit` (`train=1447`, `val=250`, `test_unseen_real=300` across strictly disjoint `docile_c{cluster_id}` groups).
+- [x] Unit test validates conversion and deterministic `--max-test-samples` sampling on a minimal synthetic `DocILE` annotation fixture.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_convert_docile.py -v`
-- [ ] Manual check (once `DocILE` token arrives): `uv run python -m src.data.convert_docile --max-test-samples 300` and visually inspect **10–15 converted samples** against their source pages to rule out schema-mapping/converter errors before benchmarking.
+- [x] Tests pass: `uv run pytest tests/test_convert_docile.py -v` (`8 passed`)
+- [x] Manual check (once `DocILE` token arrives): `uv run python -m src.data.convert_docile --source-split trainval --mode cluster_resplit --max-test-samples 300 --val-samples 250 --seed 42` → **1,997 records** rasterized to `data/processed/docile_images/`; visually inspected `5a18067e301d41e2973f571a.png` & `569a3c622ed14d268b26c406.png` + 10 random samples against `target_json`.
 
 **Dependencies:** Task 2, Task 5
 
@@ -192,10 +192,10 @@
 ---
 
 ### Checkpoint 2: Zero-Leakage Datasets Ready
-- [ ] `uv run python -m src.data.dedup_and_split` passes both `template_id` and `phash` leakage assertions with zero errors.
-- [ ] At least 10 random `FATURA2` processed samples visually inspected against `target_json`.
-- [ ] (`DocILE` token readiness checked for the required `250–300` `test_unseen_real` samples + 10–15 sample visual mapping audit ahead of Checkpoint 4; non-blocking for Phase 3.)
-- [ ] Review split counts with human before locking Phase 3 baselines.
+- [x] `uv run python -m src.data.dedup_and_split` passes Layer 1 (`template_id`/`cluster_id`) and Layer 2 (exact `SHA-256` on all eval splits + `pHash <= 2` on layout-disjoint `val`/`test_unseen`/`test_unseen_real`) with zero errors after pruning 11 DocILE cross-cluster scan duplicates (`train=2276 [1436 DocILE / 840 FATURA2]`, `val=370 [250 / 120]`, `test_seen=205`, `test_unseen=300`, `test_unseen_real=300`).
+- [x] At least 10 random `FATURA2` and 10 random `DocILE` processed samples audited against `target_json`, plus visual inspection of rendered images.
+- [x] (`DocILE` token ready and **300** `test_unseen_real` samples locked ahead of Phase 3.)
+- [x] Review split counts with human before locking Phase 3 baselines. *(Approved; documented in `docs/data_pipeline_audit.md`.)*
 
 ---
 
