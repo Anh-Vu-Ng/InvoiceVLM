@@ -71,7 +71,7 @@ Task 1: uv workspace & configs
 - [x] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen3-VL-4B & Gemini 3.5 Flash-Lite Free Tier) *(n=50/split; `reports/benchmark_results.md`)*
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation
-- [ ] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)
+- [x] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)
 - [ ] Task 11: Reproducible T4 `fp16` QLoRA Training Script & Kaggle/Colab Runner Notebook (S)
 - [ ] Task 12: Final Benchmark (including `DocILE` `test_unseen_real`), Reconciliation Ablation & **Deep** Automated Error Analysis (`reports/error_analysis.md`) (M)
 - [ ] **Checkpoint 4:** ML Core Complete

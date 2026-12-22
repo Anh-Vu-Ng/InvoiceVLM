@@ -265,13 +265,13 @@
 **Description:** Implement `src/training/dataset.py` converting canonical JSONL records into `Qwen3-VL` multimodal chat messages (via `AutoProcessor`, image + canonical prompt → JSON target) with strict assistant-only loss masking (`labels = -100` on system prompt, user prompt, vision tokens, and padding). Keep heavy `torch`/`transformers` imports scoped cleanly so unit tests for label-masking logic run fast on CPU using lightweight fakes.
 
 **Acceptance criteria:**
-- [ ] Assistant target JSON tokens retain valid token IDs while all non-assistant tokens (prompt, image placeholders, padding) are masked to `-100`.
-- [ ] Enforces `max_pixels` from YAML config to prevent free T4 OOM.
-- [ ] Seeded deterministic sample loading (`seed=42`).
+- [x] Assistant target JSON tokens retain valid token IDs while all non-assistant tokens (prompt, image placeholders, padding) are masked to `-100`.
+- [x] Enforces `max_pixels` from YAML config to prevent free T4 OOM.
+- [x] Seeded deterministic sample loading (`seed=42`).
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_dataset_masking.py -v`
-- [ ] Lint passes: `uv run ruff check src/training/dataset.py tests/test_dataset_masking.py`
+- [x] Tests pass: `uv run pytest tests/test_dataset_masking.py -v` *(27 passed, incl. full `train=2276` & `val=370` validation)*
+- [x] Lint passes: `uv run ruff check src/training/dataset.py tests/test_dataset_masking.py`
 
 **Dependencies:** Task 5, Task 9
 
