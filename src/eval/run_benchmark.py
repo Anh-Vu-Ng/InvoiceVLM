@@ -148,7 +148,8 @@ def run_split_benchmark(
     cache_hits = 0
     fresh_calls = 0
 
-    for rec in records:
+    total = len(records)
+    for idx, rec in enumerate(records, start=1):
         rec_id = str(rec["id"])
         sources[str(rec.get("source", "unknown"))] += 1
         ground_truths.append(InvoiceExtraction.model_validate(rec["target_json"]))
@@ -164,6 +165,11 @@ def run_split_benchmark(
             with Image.open(image_path) as img:
                 norm_img = normalize_image(img).copy()
             prediction = backend.extract_page_raw(norm_img)
+            print(
+                f"[{split_name} {idx}/{total}] {rec_id} | "
+                f"{prediction.latency_ms / 1000:.1f}s | chars={len(prediction.raw_text)}",
+                flush=True,
+            )
             entry = {
                 "id": rec_id,
                 "split": split_name,

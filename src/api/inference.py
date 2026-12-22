@@ -263,10 +263,22 @@ class HfQloraBackend:
             bnb_4bit_use_double_quant=True,
             bnb_4bit_compute_dtype=torch.float16,
         )
-        processor = AutoProcessor.from_pretrained(self.base_model, max_pixels=self.max_pixels)
+        processor = AutoProcessor.from_pretrained(self.base_model)
+        image_processor = getattr(processor, "image_processor", None)
+        if image_processor is not None:
+            size = getattr(image_processor, "size", None)
+            if isinstance(size, dict) and "longest_edge" in size:
+                image_processor.size = {
+                    **size,
+                    "longest_edge": self.max_pixels,
+                    "shortest_edge": min(self.max_pixels, 256 * 32 * 32),
+                }
+            elif hasattr(image_processor, "max_pixels"):
+                image_processor.max_pixels = self.max_pixels
         model = AutoModelForImageTextToText.from_pretrained(
             self.base_model,
             quantization_config=bnb_config,
+            dtype=torch.float16,
             attn_implementation="sdpa",
             device_map="auto",
         )
