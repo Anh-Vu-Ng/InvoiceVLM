@@ -206,6 +206,25 @@ class TestNormalizeDate:
     def test_invalid_or_unparseable_dates_retain_stripped_raw_string(self, raw: str) -> None:
         assert normalize_date(f" {raw} ") == raw
 
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("12/17/99", "1999-12-17"),
+            ("25/03/02", "2002-03-25"),
+            ("05/05/00", "2000-05-05"),
+            ("NOV 16 99", "1999-11-16"),
+            ("16-Nov-99", "1999-11-16"),
+        ],
+    )
+    def test_normalizes_unambiguous_two_digit_year_dates(self, raw: str, expected: str) -> None:
+        assert normalize_date(raw) == expected
+
+    def test_two_digit_year_ambiguous_dates_respect_dayfirst(self) -> None:
+        assert normalize_date("1/8/99") == "1/8/99"
+        assert normalize_date("1/8/99", dayfirst=False) == "1999-01-08"
+        assert normalize_date("1/8/99", dayfirst=True) == "1999-08-01"
+        assert normalize_date("10/9/02", dayfirst=False) == "2002-10-09"
+
 
 class TestNormalizeInvoiceRecords:
     def test_normalize_line_item_dict_parses_numbers_and_tax_rate(self) -> None:

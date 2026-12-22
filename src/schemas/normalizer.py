@@ -35,7 +35,7 @@ _LEADING_ISO_RE = re.compile(r"^[A-Za-z]{3}\s+")
 _TRAILING_ISO_RE = re.compile(r"\s+[A-Za-z]{3}$")
 _SPACE_GROUPED_RE = re.compile(r"^\d{1,3}( \d{3})+([.,]\d+)?$")
 _ISO_DATE_RE = re.compile(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$")
-_NUMERIC_DATE_RE = re.compile(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$")
+_NUMERIC_DATE_RE = re.compile(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$")
 _ORDINAL_DAY_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.IGNORECASE)
 _SEPT_RE = re.compile(r"\bsept\.?\b", re.IGNORECASE)
 _NUMERIC_CHARS_RE = re.compile(r"^[\d., ]+$")
@@ -59,6 +59,16 @@ _NAMED_DATE_FORMATS: tuple[str, ...] = (
     "%Y %B %d",
     "%Y-%b-%d",
     "%Y-%B-%d",
+    "%b %d, %y",
+    "%B %d, %y",
+    "%b %d %y",
+    "%B %d %y",
+    "%d %b %y",
+    "%d %B %y",
+    "%d-%b-%y",
+    "%d-%B-%y",
+    "%d %b, %y",
+    "%d %B, %y",
 )
 
 
@@ -247,7 +257,10 @@ def normalize_date(value: str | None, *, dayfirst: bool | None = None) -> str | 
 
     num_match = _NUMERIC_DATE_RE.fullmatch(stripped)
     if num_match is not None:
-        first, second, year = (int(part) for part in num_match.groups())
+        first_raw, second_raw, year_raw = num_match.groups()
+        first, second, year = int(first_raw), int(second_raw), int(year_raw)
+        if len(year_raw) == 2:
+            year = 2000 + year if year <= 68 else 1900 + year
         if first > 12 and second <= 12:
             day, month = first, second
         elif second > 12 and first <= 12:
