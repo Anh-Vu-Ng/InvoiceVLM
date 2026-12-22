@@ -128,6 +128,10 @@ def _normalize_numeric_token(token: str, raw: str) -> str:
                 raise ValueError(f"Invalid dot grouping in {raw!r}")
             return token.replace(".", "")
         left, right = token.split(".")
+        if left == "" and right.isdigit():
+            return f"0.{right}"
+        if left.isdigit() and right == "":
+            return left
         if not left.isdigit() or not right.isdigit():
             raise ValueError(f"Invalid decimal number in {raw!r}")
         return token

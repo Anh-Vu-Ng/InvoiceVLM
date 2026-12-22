@@ -30,6 +30,7 @@ gemini_free:
   max_retries: 5
   base_delay_seconds: 4.0
   requests_per_minute: 10
+  max_output_tokens: 4096
   cache_dir: "outputs/eval_cache/gemini_free"
 
 hf_qlora:

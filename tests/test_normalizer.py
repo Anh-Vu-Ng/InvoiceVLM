@@ -72,6 +72,12 @@ class TestParseDecimal:
             ("1.234", Decimal("1.234")),
             ("0.05", Decimal("0.05")),
             ("+25.00", Decimal("25.00")),
+            (".00", Decimal("0.00")),
+            (".73", Decimal("0.73")),
+            ("$.73", Decimal("0.73")),
+            ("-$.73", Decimal("-0.73")),
+            ("3800.", Decimal("3800")),
+            ("$3100.", Decimal("3100")),
         ],
     )
     def test_parses_localized_monetary_strings(self, raw: str, expected: Decimal) -> None:
@@ -88,6 +94,8 @@ class TestParseDecimal:
             "10%",
             "--50",
             "1.23.45",
+            ".",
+            "$26.27.",
         ],
     )
     def test_raises_value_error_for_invalid_strings(self, bad: str) -> None:

@@ -133,7 +133,7 @@ class GeminiFreeBackend:
         max_retries: int = 5,
         base_delay_seconds: float = 4.0,
         requests_per_minute: float = 10.0,
-        max_output_tokens: int = 2048,
+        max_output_tokens: int = 4096,
         client: Any | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
