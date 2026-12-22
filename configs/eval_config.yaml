@@ -33,9 +33,9 @@ gemini_free:
   cache_dir: "outputs/eval_cache/gemini_free"
 
 hf_qlora:
-  base_model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  base_model: "Qwen/Qwen3-VL-4B-Instruct"
   adapter_path: null
-  max_pixels: 602112
+  max_pixels: 589824  # 576 * 32 * 32
   max_new_tokens: 1536
   cache_dir: "outputs/eval_cache/hf_qlora"
 

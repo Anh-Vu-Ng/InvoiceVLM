@@ -1,7 +1,7 @@
 [project]
 name = "invoice-vlm-idp"
 version = "0.1.0"
-description = "Structured B2B invoice extraction with QLoRA Qwen2.5-VL-3B, Decimal financial reconciliation, and multi-page PDF merging"
+description = "Structured B2B invoice extraction with QLoRA Qwen3-VL-4B, Decimal financial reconciliation, and multi-page PDF merging"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.9",

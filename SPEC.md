@@ -21,10 +21,10 @@
 Build an end-to-end **Intelligent Document Processing (IDP)** portfolio project demonstrating applied Multimodal AI engineering—complementing an existing text-only RAG project for **Fresher / Junior AI Engineer** applications:
 
 1. Unify 1–2 reputable English B2B invoice datasets into a strict **Canonical Pydantic Schema** with zero template/image leakage across splits.
-2. Fine-tune **`Qwen/Qwen2.5-VL-3B-Instruct`** via **QLoRA (`fp16`)** on single-page invoices within free-tier T4 16GB VRAM limits.
+2. Fine-tune **`Qwen/Qwen3-VL-4B-Instruct`** via **QLoRA (`fp16`)** on single-page invoices within free-tier T4 16GB VRAM limits.
 3. Support **multi-page PDFs at inference time (Approach 2)**: rasterize pages via `PyMuPDF`, run single-page extraction per page, deterministically merge via `merge_pages()`, and validate cross-page completeness with the reconciliation engine.
 4. Enforce accounting invariants with a deterministic **`Decimal` Financial Reconciliation Engine** (currency-aware tolerances, tax-inclusive detection, and explicit `skipped` state for missing fields) that flags suspicious extractions with `needs_review = True`.
-5. Deliver an **honest benchmark & error analysis** comparing Zero-shot Qwen2.5-VL-3B, Fine-tuned Qwen2.5-VL-3B, Gemini 3.5 Flash-Lite (free tier), and Reconciliation ablation on seen vs. unseen invoice layouts.
+5. Deliver an **honest benchmark & error analysis** comparing Zero-shot Qwen3-VL-4B, Fine-tuned Qwen3-VL-4B, Gemini 3.5 Flash-Lite (free tier), and Reconciliation ablation on seen vs. unseen invoice layouts.
 6. Expose the pipeline through a clean **FastAPI** backend and **vibe-coded Web UI** supporting single images and multi-page PDFs.
 
 ### Non-Goals (Out of Scope)
@@ -121,16 +121,16 @@ Training remains strictly **single-page**. Multi-page PDFs are supported exclusi
 
 ### 3.4 QLoRA Training Configuration (`configs/train_qlora_t4.yaml` — \$0 Free Tier)
 
-- **Base Model:** `Qwen/Qwen2.5-VL-3B-Instruct`
+- **Base Model:** `Qwen/Qwen3-VL-4B-Instruct` (non-Thinking variant; loaded model-agnostically via `AutoModelForImageTextToText` + `AutoProcessor` so falling back to `Qwen/Qwen2.5-VL-3B-Instruct` is a 1-line YAML change if needed)
 - **Quantization:** 4-bit NF4 (`load_in_4bit=True`, `bnb_4bit_quant_type="nf4"`, `bnb_4bit_use_double_quant=True`, `bnb_4bit_compute_dtype=torch.float16`)
 - **Precision & Attention (T4 Turing `sm_75` Safe):** `fp16=True`, `bf16=False`, `attn_implementation="sdpa"` (do **not** force FlashAttention-2)
 - **LoRA Config:** `r=16`, `lora_alpha=32`, `lora_dropout=0.05`, `target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]`
 - **Memory & Optimization:**
   - `per_device_train_batch_size=1`, `gradient_accumulation_steps=8` (effective batch size `8`)
   - `gradient_checkpointing=True` (`use_reentrant=False`)
-  - `optim="adamw_bnb_8bit"`
-  - `learning_rate=2e-4`, cosine schedule, 5% warmup, `num_train_epochs=2` (configurable)
-  - `max_pixels=768 * 28 * 28` (YAML-configurable; raise cautiously on larger GPUs)
+  - `optim="paged_adamw_8bit"`
+  - `learning_rate=2e-4`, `max_grad_norm=0.3`, cosine schedule, 5% warmup, `num_train_epochs=2` (configurable; lower LR to `1e-4` / `5e-5` if T4 `fp16` smoke test hits instability)
+  - `max_pixels=576 * 32 * 32` (`589824`, matching Qwen3-VL `patch_size=16, spatial_merge_size=2`; YAML-configurable; raise cautiously on larger GPUs)
 - **Loss Masking:** Assistant-only loss (`labels = -100` for system prompt, user prompt, and vision tokens) so gradients focus solely on structured JSON output.
 - **Fault Tolerance & Reproducibility:** Fixed `seed=42` (Python/NumPy/PyTorch); save adapter checkpoints every `N` steps and optionally push adapters to Hugging Face Hub (private/public adapter only, never dataset images) to survive Colab/Kaggle session disconnects.
 
@@ -140,8 +140,8 @@ Training remains strictly **single-page**. Multi-page PDFs are supported exclusi
 
 Four comparison runs on the exact same held-out splits (`test_seen`, `test_unseen`, and **`test_unseen_real` — required `DocILE` split of `n = 250–300` real single-page B2B invoices**, target sweet spot within `200–500`):
 
-1. **Zero-shot Baseline:** `Qwen/Qwen2.5-VL-3B-Instruct` (same prompt & schema contract)
-2. **Fine-tuned Model (Ours):** `Qwen/Qwen2.5-VL-3B-Instruct` + QLoRA adapter
+1. **Zero-shot Baseline:** `Qwen/Qwen3-VL-4B-Instruct` (same prompt & schema contract)
+2. **Fine-tuned Model (Ours):** `Qwen/Qwen3-VL-4B-Instruct` + QLoRA adapter
 3. **Commercial Free-Tier Reference:** `Gemini 3.5 Flash-Lite` (`gemini-3.5-flash-lite` free tier, run on a stratified rate-limited subset if quota requires — clearly labeled `n` and API-returned `model_version` in cache/report to prevent silent model rerouting)
 4. **Reconciliation Ablation:** Fine-tuned outputs with vs. without `reconcile_invoice()` guardrail, measuring **Error-Catch Precision & Recall** (how reliably `needs_review=True` flags invoices that actually contain a ground-truth error)
 *(Optional if `DocILE` token arrives early: **Domain-Gap Ablation** comparing QLoRA trained on `FATURA2`-only vs. `FATURA2 + DocILE train` with strict zero `cluster_id`/`phash` overlap against `test_unseen_real`.)*
@@ -173,7 +173,7 @@ Four comparison runs on the exact same held-out splits (`test_seen`, `test_unsee
   - `GET /health` → backend status, active model name, max pages limit.
   - `POST /extract` → accepts image (`png`, `jpg`, `jpeg`, `webp`) or `pdf` upload; runs preprocessing/rasterization → pluggable backend → `merge_pages()` → `reconcile_invoice()` → returns `ExtractionResponse`.
 - **Pluggable Inference Backends (`src/api/inference.py`):**
-  - `hf_qlora`: local/Colab GPU 4-bit Qwen2.5-VL-3B + LoRA adapter.
+  - `hf_qlora`: local/Colab GPU 4-bit Qwen3-VL-4B + LoRA adapter.
   - `gemini_free`: Gemini 3.5 Flash-Lite free tier API (enables zero-GPU live demo).
   - `mock_demo`: deterministic fixture backend (enables instant offline CPU testing & UI development).
 - **Vibe-Coded Web UI (`web/` — zero-build static HTML/CSS/JS):**
@@ -369,7 +369,7 @@ def load_jsonl_path(path: Path) -> Path:
 
 - [ ] **Contracts & Tests:** `uv run pytest` passes 100% across schema, normalizer, reconciler, page merger, leakage guard, metrics, and API tests; `uv run ruff check .` reports zero errors.
 - [ ] **Zero Leakage Verified:** `dedup_and_split.py` generates canonical JSONL splits with verified zero `template_id` and `phash` overlap between `train` and `test_*`.
-- [ ] **Fine-Tuning Win:** Fine-tuned `Qwen2.5-VL-3B-Instruct` QLoRA adapter runs cleanly on free T4 `fp16` and beats Zero-shot baseline on **`test_unseen` Header Field F1** and **Line-Item F1**, achieving **≥ 98% JSON Validity Rate**.
+- [ ] **Fine-Tuning Win:** Fine-tuned `Qwen3-VL-4B-Instruct` QLoRA adapter runs cleanly on free T4 `fp16` and beats Zero-shot baseline on **`test_unseen` Header Field F1** and **Line-Item F1**, achieving **≥ 98% JSON Validity Rate**.
 - [ ] **Real-World Generalization Evaluated:** `reports/benchmark_results.md` includes `DocILE` `test_unseen_real` (`n = 250–300` curated single-page real B2B invoices, within `200–500`) across all comparison runs, with 10–15 converted samples visually audited for schema-mapping fidelity.
 - [ ] **Reconciliation Utility Proven:** `reports/benchmark_results.md` transparently reports Reconciliation Pass Rate **and** `needs_review` Error-Catch Precision/Recall alongside the Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite free-tier comparison.
 - [ ] **Deep Error Analysis Published:** `reports/error_analysis.md` completes all 5 required sections (6 automated buckets + 2 dedicated tracks [~20–30 manually tagged `DocILE` domain-gap failures & 10–15 multi-page PDF stress-test mini-set] + per-field breakdown, Zero-shot vs. Fine-tuned fixed-vs-regression audit, reconciler TP/FP/FN/TN confusion matrix, 8–12 anonymized/synthetic qualitative case studies with root causes & fixes, and prioritized next-iteration roadmap).
@@ -386,3 +386,4 @@ Confirmed by the user on 2026-12-21 before Phase 2 planning:
 2. **`prd.md` v1 handling:** Archived to [docs/archive/prd-v1.md](docs/archive/prd-v1.md).
 3. **`web/` frontend style:** **Zero-build static HTML/CSS/JS** (`web/index.html`, `web/styles.css`, `web/app.js`) served directly by FastAPI (single server, no Node.js toolchain).
 4. **Deep error analysis (`reports/error_analysis.md`):** Expanded into a 5-section interviewer-grade analysis combining **6 automated quantitative buckets** (via `src/eval/error_analysis.py`) + **2 dedicated non-heuristic tracks** (manual tagging of ~20–30 `DocILE` domain-gap failures + a 10–15 multi-page PDF stress-test mini-set), per-field F1 breakdown, Zero-shot vs. Fine-tuned fixed-vs-regression audit, `needs_review` TP/FP/FN/TN confusion matrix, **8–12** sharp anonymized/synthetic qualitative case studies, and a data-backed next-iteration roadmap.
+5. **Base model upgrade (`Qwen/Qwen3-VL-4B-Instruct`):** Switched from `Qwen/Qwen2.5-VL-3B-Instruct` to `Qwen/Qwen3-VL-4B-Instruct` (non-Thinking) with `32×32` pixel alignment (`max_pixels=589824 = 576 * 32 * 32`), `paged_adamw_8bit`, `max_grad_norm=0.3`, and model-agnostic `AutoModelForImageTextToText` + `AutoProcessor` loading (preserving a 1-line YAML fallback to `Qwen/Qwen2.5-VL-3B-Instruct` if needed).
