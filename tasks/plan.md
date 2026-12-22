@@ -6,14 +6,14 @@
 
 ## Overview
 
-Build `InvoiceVLM-IDP`, a \$0-budget, 2–4 week portfolio project delivering structured B2B invoice extraction via a QLoRA fine-tuned `Qwen/Qwen2.5-VL-3B-Instruct` model, paired with a deterministic `Decimal` Financial Reconciliation Engine, Approach 2 multi-page PDF inference merging, an honest multi-baseline evaluation harness (Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite free tier + reconciliation ablation), and a FastAPI + zero-build static HTML/CSS/JS Web UI.
+Build `InvoiceVLM-IDP`, a \$0-budget, 2–4 week portfolio project delivering structured B2B invoice extraction via a QLoRA fine-tuned `Qwen/Qwen3-VL-4B-Instruct` model, paired with a deterministic `Decimal` Financial Reconciliation Engine, Approach 2 multi-page PDF inference merging, an honest multi-baseline evaluation harness (Zero-shot vs. Fine-tuned vs. Gemini 3.5 Flash-Lite free tier + reconciliation ablation), and a FastAPI + zero-build static HTML/CSS/JS Web UI.
 
 ## Architecture Decisions
 
 - **Single source of truth contract:** All converters, evaluators, training collators, and API responses import `InvoiceExtraction`, `LineItem`, `CheckResult`, `ReconciliationResult`, and `ExtractionResponse` from `src/schemas/invoice.py` using Pydantic v2, `Decimal` monetary types, and Python 3.12+ idioms (`X | None`, `list[...]`).
 - **Non-blocking dual-dataset ingestion:** `FATURA2` (open Zenodo/HF synthetic, 50 templates) acts as the MVP backbone so Phases 1–3 never stall waiting for approval. `DocILE` (free research token, single-page real B2B) plugs into the exact same canonical JSONL format and provides the **required** `test_unseen_real` (`250–300` curated single-page real B2B invoices, within `200–500`) real-world generalization split for the final benchmark at Checkpoint 4, with an optional `FATURA2`-only vs. `FATURA2 + DocILE train` domain-gap ablation if the token arrives early. Both pass a two-layer leakage guard (`template_id` disjoint check + `imagehash.phash` Hamming distance `<= 2`).
 - **Approach 2 multi-page PDF support:** Training stays strictly single-page to protect free T4 VRAM. At inference time, `PyMuPDF` rasterizes PDFs (`DPI=200`, `MAX_PAGES=10`), each page runs through the single-page backend, `merge_pages()` applies deterministic header-first / line-item-concat / total-last merging, and `reconcile_invoice()` validates cross-page completeness.
-- **T4-safe `fp16` QLoRA training:** `Qwen/Qwen2.5-VL-3B-Instruct` 4-bit NF4 with `bnb_4bit_compute_dtype=torch.float16`, `fp16=True`, `bf16=False`, `attn_implementation="sdpa"`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=8`, `adamw_bnb_8bit`, `max_pixels=768*28*28`, assistant-only loss masking (`-100` on prompt/vision tokens), and periodic adapter checkpointing to HF Hub / Kaggle output.
+- **T4-safe `fp16` QLoRA training:** `Qwen/Qwen3-VL-4B-Instruct` (loaded model-agnostically via `AutoModelForImageTextToText` + `AutoProcessor`) 4-bit NF4 with `bnb_4bit_compute_dtype=torch.float16`, `fp16=True`, `bf16=False`, `attn_implementation="sdpa"`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=8`, `paged_adamw_8bit`, `max_grad_norm=0.3`, `max_pixels=576*32*32`, assistant-only loss masking (`-100` on prompt/vision tokens), and periodic adapter checkpointing to HF Hub / Kaggle output.
 - **Pluggable serving + zero-build UI:** FastAPI serves `GET /health`, `POST /extract`, and static `web/{index.html,styles.css,app.js}` from a single server with zero Node.js tooling. Backends (`mock_demo`, `gemini_free`, `hf_qlora`) share a unified interface so local CPU dev and automated tests run smoothly at \$0.
 
 ## Dependency Graph
@@ -54,10 +54,10 @@ Task 1: uv workspace & configs
 
 ### Phase 1: Foundation & Core Contracts
 - [x] Task 1: Initialize `uv` workspace, `.gitignore`, and YAML config templates (S)
-- [ ] Task 2: Canonical Pydantic v2 Invoice Schemas & Boundary Normalizer — TDD (M)
-- [ ] Task 3: Currency-Aware Financial Reconciliation Engine — TDD (S)
-- [ ] Task 4: Deterministic Multi-Page PDF Merger & PyMuPDF Rasterizer — TDD (M)
-- [ ] **Checkpoint 1:** Core Contracts Verified
+- [x] Task 2: Canonical Pydantic v2 Invoice Schemas & Boundary Normalizer — TDD (M)
+- [x] Task 3: Currency-Aware Financial Reconciliation Engine — TDD (S)
+- [x] Task 4: Deterministic Multi-Page PDF Merger & PyMuPDF Rasterizer — TDD (M)
+- [x] **Checkpoint 1:** Core Contracts Verified
 
 ### Phase 2: Data Pipeline & Leakage Guard
 - [ ] Task 5: Two-Layer Leakage Guard & Deterministic Splitter — TDD (S)
@@ -68,7 +68,7 @@ Task 1: uv workspace & configs
 ### Phase 3: Evaluation Harness & Baselines
 - [ ] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)
 - [ ] Task 9: Unified Inference Backends, Canonical Prompt & Baseline Benchmark Runner (M)
-- [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen2.5-VL-3B & Gemini 3.5 Flash-Lite Free Tier)
+- [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen3-VL-4B & Gemini 3.5 Flash-Lite Free Tier)
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation
 - [ ] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)
@@ -91,7 +91,7 @@ Task 1: uv workspace & configs
 
 | Risk | Impact | Mitigation |
 | :--- | :--- | :--- |
-| Free T4 OOM or session disconnect during QLoRA | High | Enforce `batch=1`, `grad_accum=8`, `max_pixels=768*28*28`, `fp16=True`, `adamw_bnb_8bit`; run a 10–20 sample GPU smoke test before full training; save/push checkpoints periodically. |
+| Free T4 OOM, `fp16` NaN, or session disconnect during QLoRA | High | Enforce `batch=1`, `grad_accum=8`, `max_pixels=576*32*32`, `fp16=True`, `paged_adamw_8bit`, `max_grad_norm=0.3`; run a 10–20 sample GPU smoke test before full training (lowering LR or falling back to `Qwen/Qwen2.5-VL-3B-Instruct` via a 1-line YAML change if needed); save/push checkpoints periodically. |
 | `DocILE` token approval delay or converter mismatch | Medium | Run Phases 1–3 immediately on `FATURA2` while tracking `docile.rossum.ai` token approval early so `250–300` `test_unseen_real` samples are locked before Checkpoint 4; visually audit 10–15 converted `DocILE` samples immediately after running `convert_docile.py` to rule out schema-mapping errors. |
 | `FATURA2` synthetic-to-real negative transfer | Medium | Report `test_unseen` (`FATURA2` held-out templates) and `test_unseen_real` (`DocILE` zero-shot layouts) separately; if `DocILE` arrives early, run an optional `FATURA2`-only vs. `FATURA2 + DocILE train` ablation (strictly disjoint `cluster_id` & `phash`) and analyze regressions honestly in `reports/error_analysis.md`. |
 | Gemini 3.5 Flash-Lite Free Tier daily rate limits | Medium | Add `--limit` stratified sampling, polite retry/backoff, and per-sample JSONL caching so eval runs resume cleanly and report exact sample count `n`. |

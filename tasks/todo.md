@@ -15,7 +15,7 @@
 **Acceptance criteria:**
 - [x] `pyproject.toml` specifies `requires-python = ">=3.12"`, core deps, dev deps (`pytest`, `httpx`, `ruff`), and optional `train` dependency group (`torch`, `torchvision`, `transformers`, `peft`, `bitsandbytes`, `accelerate`, `trl`, `qwen-vl-utils`).
 - [x] `.gitignore` excludes `data/raw/`, `data/processed/`, `.env`, `*.pt`, `*.safetensors`, `outputs/`, `__pycache__/`, `.venv/`.
-- [x] `configs/train_qlora_t4.yaml` encodes `fp16: true`, `bf16: false`, `attn_implementation: "sdpa"`, `per_device_train_batch_size: 1`, `gradient_accumulation_steps: 8`, `optim: "adamw_bnb_8bit"`, `max_pixels: 602112` (`768 * 28 * 28`), `seed: 42`.
+- [x] `configs/train_qlora_t4.yaml` encodes `model_name: "Qwen/Qwen3-VL-4B-Instruct"`, `fp16: true`, `bf16: false`, `attn_implementation: "sdpa"`, `per_device_train_batch_size: 1`, `gradient_accumulation_steps: 8`, `optim: "paged_adamw_8bit"`, `max_grad_norm: 0.3`, `max_pixels: 589824` (`576 * 32 * 32`), `seed: 42`.
 - [x] `configs/eval_config.yaml` defines splits (including `test_unseen_real` with `docile_max_test_samples: 300`, target `250–300` within `200–500`), currency tolerance defaults, backend selector, and Gemini free-tier rate-limit settings.
 
 **Verification:**
@@ -41,13 +41,13 @@
 **Description:** Implement the single source of truth Pydantic v2 models (`LineItem`, `InvoiceExtraction`, `CheckResult`, `ReconciliationResult`, `ExtractionResponse`) using `Decimal` for monetary fields and Python 3.12+ idioms, plus boundary normalization helpers for localized decimals, currency symbols, ISO dates, and negative printed discounts. Write tests first (TDD).
 
 **Acceptance criteria:**
-- [ ] `src/schemas/invoice.py` defines all 5 models with `Decimal` monetary fields and clean JSON serialization.
-- [ ] `src/schemas/normalizer.py` accurately parses `1,234.56` and `1.234,56`, maps `$`/`€`/`£`/`¥`/`đ` to ISO 4217 codes, normalizes unambiguous dates to `YYYY-MM-DD`, and converts negative discount strings to positive `Decimal`.
-- [ ] Ambiguous dates or invalid numbers do not crash silently with wrong floats; unparseable dates keep raw text, and invalid monetary strings return `None` or raise explicit `ValueError` at boundary parse.
+- [x] `src/schemas/invoice.py` defines all 5 models with `Decimal` monetary fields and clean JSON serialization.
+- [x] `src/schemas/normalizer.py` accurately parses `1,234.56` and `1.234,56`, maps `$`/`€`/`£`/`¥`/`đ` to ISO 4217 codes, normalizes unambiguous dates to `YYYY-MM-DD`, and converts negative discount strings to positive `Decimal`.
+- [x] Ambiguous dates or invalid numbers do not crash silently with wrong floats; unparseable dates keep raw text, and invalid monetary strings return `None` or raise explicit `ValueError` at boundary parse.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_schema.py tests/test_normalizer.py -v`
-- [ ] Lint passes: `uv run ruff check src/schemas tests/test_schema.py tests/test_normalizer.py`
+- [x] Tests pass: `uv run pytest tests/test_schema.py tests/test_normalizer.py -v`
+- [x] Lint passes: `uv run ruff check src/schemas tests/test_schema.py tests/test_normalizer.py`
 
 **Dependencies:** Task 1
 
@@ -67,14 +67,14 @@
 **Description:** Build `src/validation/reconciler.py` implementing the three deterministic accounting invariant checks (`line_sum_check`, `total_balance_check`, `line_math_check`) using `Decimal`, currency-aware tolerance lookup (`USD`/`EUR`/`GBP`: `0.05`, `JPY`/`VND`: `100`), explicit `skipped` state when fields are `None`, `tax_inclusive_lines` warning detection, and `tax_rate`-aware line math. Write tests first (TDD).
 
 **Acceptance criteria:**
-- [ ] Returns `CheckResult` with `status` in `{"passed", "failed", "skipped"}`, exact `expected`, `actual`, `delta`, and clear `message`.
-- [ ] Detects `tax_inclusive_lines` warning when `sum(line.amount) != subtotal` but `sum(line.amount) ≈ total_amount`.
-- [ ] `total_balance_check` treats missing optional `discount_amount`/`shipping_amount` as `Decimal("0")`.
-- [ ] `needs_review` is `True` if any check has `status == "failed"` or `total_amount is None`.
+- [x] Returns `CheckResult` with `status` in `{"passed", "failed", "skipped"}`, exact `expected`, `actual`, `delta`, and clear `message`.
+- [x] Detects `tax_inclusive_lines` warning when `sum(line.amount) != subtotal` but `sum(line.amount) ≈ total_amount`.
+- [x] `total_balance_check` treats missing optional `discount_amount`/`shipping_amount` as `Decimal("0")`.
+- [x] `needs_review` is `True` if any check has `status == "failed"` or `total_amount is None`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_reconciler.py -v`
-- [ ] Lint passes: `uv run ruff check src/validation/reconciler.py tests/test_reconciler.py`
+- [x] Tests pass: `uv run pytest tests/test_reconciler.py -v`
+- [x] Lint passes: `uv run ruff check src/validation/reconciler.py tests/test_reconciler.py`
 
 **Dependencies:** Task 2
 
@@ -92,13 +92,13 @@
 **Description:** Implement Approach 2 multi-page support: `src/data/preprocess.py` rasterizes PDFs with `PyMuPDF` at `DPI=200` with hard cap `MAX_PAGES=10` (raising `ValueError` if exceeded) and normalizes image orientation/format; `src/validation/page_merger.py` merges per-page `InvoiceExtraction` objects deterministically (header-first, `line_items` concatenated in order, totals-last) and passes the merged result to `reconcile_invoice()`. Write tests first (TDD).
 
 **Acceptance criteria:**
-- [ ] `rasterize_document()` handles single images (PNG/JPG/WEBP) and multi-page PDFs up to `MAX_PAGES=10`, raising `ValueError` above the cap.
-- [ ] `merge_pages()` preserves single-page outputs unchanged and merges multi-page invoices deterministically (first non-null header, ordered line-item concat, last non-null totals).
-- [ ] Tests verify that a simulated missing line item across a page break causes `reconcile_invoice()` to return `needs_review=True`.
+- [x] `rasterize_document()` handles single images (PNG/JPG/WEBP) and multi-page PDFs up to `MAX_PAGES=10`, raising `ValueError` above the cap.
+- [x] `merge_pages()` preserves single-page outputs unchanged and merges multi-page invoices deterministically (first non-null header, ordered line-item concat, last non-null totals).
+- [x] Tests verify that a simulated missing line item across a page break causes `reconcile_invoice()` to return `needs_review=True`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_page_merger.py -v`
-- [ ] Lint passes: `uv run ruff check src/validation/page_merger.py src/data/preprocess.py tests/test_page_merger.py`
+- [x] Tests pass: `uv run pytest tests/test_page_merger.py -v`
+- [x] Lint passes: `uv run ruff check src/validation/page_merger.py src/data/preprocess.py tests/test_page_merger.py`
 
 **Dependencies:** Task 3
 
@@ -113,9 +113,9 @@
 ---
 
 ### Checkpoint 1: Core Contracts Verified
-- [ ] `uv run pytest` passes 100% across schema, normalizer, reconciler, and page merger tests.
-- [ ] `uv run ruff check .` and `uv run ruff format --check .` report zero issues.
-- [ ] Review with human (and check `DocILE` registration status) before proceeding to Phase 2.
+- [x] `uv run pytest` passes 100% across schema, normalizer, reconciler, and page merger tests.
+- [x] `uv run ruff check .` and `uv run ruff format --check .` report zero issues.
+- [x] Review with human (and check `DocILE` registration status) before proceeding to Phase 2. *(Confirmed: `DOCILE_TOKEN` set in `.env` and ignored by Git.)*
 
 ---
 
@@ -252,7 +252,7 @@
 ---
 
 ### Checkpoint 3: Baselines Locked
-- [ ] Zero-shot `Qwen2.5-VL-3B-Instruct` evaluated on Kaggle/Colab T4 (`test_seen`, `test_unseen`, plus `test_unseen_real` if available).
+- [ ] Zero-shot `Qwen3-VL-4B-Instruct` evaluated on Kaggle/Colab T4 (`test_seen`, `test_unseen`, plus `test_unseen_real` if available).
 - [ ] `Gemini 3.5 Flash-Lite` free-tier reference evaluated on stratified subset with `n` and API-returned `model_version` clearly logged.
 - [ ] Baseline metrics saved in `reports/benchmark_results.md` before starting QLoRA training.
 
@@ -262,7 +262,7 @@
 
 ## Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking
 
-**Description:** Implement `src/training/dataset.py` converting canonical JSONL records into `Qwen2.5-VL` multimodal chat messages (image + canonical prompt → JSON target) with strict assistant-only loss masking (`labels = -100` on system prompt, user prompt, vision tokens, and padding). Keep heavy `torch`/`transformers` imports scoped cleanly so unit tests for label-masking logic run fast on CPU using lightweight fakes.
+**Description:** Implement `src/training/dataset.py` converting canonical JSONL records into `Qwen3-VL` multimodal chat messages (via `AutoProcessor`, image + canonical prompt → JSON target) with strict assistant-only loss masking (`labels = -100` on system prompt, user prompt, vision tokens, and padding). Keep heavy `torch`/`transformers` imports scoped cleanly so unit tests for label-masking logic run fast on CPU using lightweight fakes.
 
 **Acceptance criteria:**
 - [ ] Assistant target JSON tokens retain valid token IDs while all non-assistant tokens (prompt, image placeholders, padding) are masked to `-100`.
@@ -286,7 +286,7 @@
 
 ## Task 11: Reproducible T4 `fp16` QLoRA Training Script & Kaggle/Colab Runner Notebook
 
-**Description:** Implement `src/training/train_qlora.py` driven entirely by `configs/train_qlora_t4.yaml` (4-bit NF4, `bnb_4bit_compute_dtype=torch.float16`, `fp16=True`, `bf16=False`, `attn_implementation="sdpa"`, `gradient_checkpointing=True`, `adamw_bnb_8bit`, optional HF Hub adapter push for free-tier disconnect recovery, fixed `seed=42`) plus a concise runner notebook under `notebooks/train_qlora_t4.ipynb`.
+**Description:** Implement `src/training/train_qlora.py` driven entirely by `configs/train_qlora_t4.yaml` (model-agnostic `AutoModelForImageTextToText`, 4-bit NF4, `bnb_4bit_compute_dtype=torch.float16`, `fp16=True`, `bf16=False`, `attn_implementation="sdpa"`, `gradient_checkpointing=True`, `paged_adamw_8bit`, `max_grad_norm=0.3`, optional HF Hub adapter push for free-tier disconnect recovery, fixed `seed=42`) plus a concise runner notebook under `notebooks/train_qlora_t4.ipynb`.
 
 **Acceptance criteria:**
 - [ ] Zero hardcoded `bf16=True` or `flash_attention_2` anywhere in code or YAML.
@@ -335,7 +335,7 @@
 ---
 
 ### Checkpoint 4: ML Core Complete
-- [ ] Fine-tuned `Qwen2.5-VL-3B-Instruct` QLoRA adapter beats Zero-shot baseline on `test_unseen` Header Field F1 and Line-Item F1, with JSON Validity `>= 98%`.
+- [ ] Fine-tuned `Qwen3-VL-4B-Instruct` QLoRA adapter beats Zero-shot baseline on `test_unseen` Header Field F1 and Line-Item F1, with JSON Validity `>= 98%`.
 - [ ] `test_unseen_real` (`DocILE`, `n = 250–300` single-page real B2B invoices, visually audited) is included in `reports/benchmark_results.md` across all comparison runs.
 - [ ] Honest benchmark table and 5-section deep `reports/error_analysis.md` (6 automated buckets + 2 dedicated tracks, 8–12 anonymized/synthetic case studies) reviewed with human.
 - [ ] Ready to build Serving API & Static Web UI.
