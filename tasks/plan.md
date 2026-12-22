@@ -66,8 +66,8 @@ Task 1: uv workspace & configs
 - [x] **Checkpoint 2:** Zero-Leakage Datasets Ready *(verified: `train=2276`, `val=370`, `test_seen=205`, `test_unseen=300`, `test_unseen_real=300`, 0 leakage; audited in `docs/data_pipeline_audit.md`)*
 
 ### Phase 3: Evaluation Harness & Baselines
-- [ ] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)
-- [ ] Task 9: Unified Inference Backends, Canonical Prompt & Baseline Benchmark Runner (M)
+- [x] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)
+- [x] Task 9: Unified Inference Backends, Canonical Prompt & Baseline Benchmark Runner (M)
 - [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen3-VL-4B & Gemini 3.5 Flash-Lite Free Tier)
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation

@@ -206,13 +206,13 @@
 **Description:** Implement `src/eval/metrics.py` computing JSON Validity Rate (raw & post-repair), normalized Header Field-Level F1, ANLS string similarity, Hungarian-matched Line-Item F1 (`scipy.optimize.linear_sum_assignment`), Reconciliation Pass Rate, and `needs_review` Error-Catch Precision & Recall.
 
 **Acceptance criteria:**
-- [ ] `parse_and_repair_json()` handles markdown code fences cleanly while tracking `raw_valid` vs. `repaired_valid` separately.
-- [ ] Line-item matching is invariant to row ordering via Hungarian assignment.
-- [ ] `error_catch_metrics()` computes true precision/recall of `needs_review=True` against ground-truth field mismatch labels.
+- [x] `parse_and_repair_json()` handles markdown code fences cleanly while tracking `raw_valid` vs. `repaired_valid` separately.
+- [x] Line-item matching is invariant to row ordering via Hungarian assignment.
+- [x] `error_catch_metrics()` computes true precision/recall of `needs_review=True` against ground-truth field mismatch labels.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_metrics.py -v`
-- [ ] Lint passes: `uv run ruff check src/eval/metrics.py tests/test_metrics.py`
+- [x] Tests pass: `uv run pytest tests/test_metrics.py -v`
+- [x] Lint passes: `uv run ruff check src/eval/metrics.py tests/test_metrics.py`
 
 **Dependencies:** Task 2, Task 3
 
@@ -230,13 +230,13 @@
 **Description:** Create the shared system prompt (`src/api/prompts.py`), pluggable inference backend protocol and implementations (`src/api/inference.py`: `mock_demo`, `gemini_free` with polite retry/rate-limit handling, and lazy-loaded `hf_qlora`), and `src/eval/run_benchmark.py` with per-sample JSONL caching, `--limit` support, latency tracking (median/p95), and Markdown/JSON report export.
 
 **Acceptance criteria:**
-- [ ] Zero-shot `hf_qlora` (no adapter) and fine-tuned `hf_qlora` (with adapter) use the exact same prompt and Pydantic JSON schema contract.
-- [ ] `gemini_free` backend caches raw predictions per sample ID (including the API-returned `model_version` to guard against silent rerouting) so interrupted free-tier runs resume cleanly and report exact `n` and served model version.
-- [ ] `run_benchmark.py` runs end-to-end locally with `--backend mock_demo --limit 10` and exports JSON + Markdown summaries.
+- [x] Zero-shot `hf_qlora` (no adapter) and fine-tuned `hf_qlora` (with adapter) use the exact same prompt and Pydantic JSON schema contract.
+- [x] `gemini_free` backend caches raw predictions per sample ID (including the API-returned `model_version` to guard against silent rerouting) so interrupted free-tier runs resume cleanly and report exact `n` and served model version.
+- [x] `run_benchmark.py` runs end-to-end locally with `--backend mock_demo --limit 10` and exports JSON + Markdown summaries.
 
 **Verification:**
-- [ ] Smoke test: `uv run python -m src.eval.run_benchmark --config configs/eval_config.yaml --backend mock_demo --limit 10`
-- [ ] Tests pass: `uv run pytest tests/test_inference.py -v`
+- [x] Smoke test: `uv run python -m src.eval.run_benchmark --config configs/eval_config.yaml --backend mock_demo --limit 10`
+- [x] Tests pass: `uv run pytest tests/test_inference.py -v`
 
 **Dependencies:** Task 4, Task 8
 
