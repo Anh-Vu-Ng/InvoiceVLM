@@ -68,7 +68,7 @@ Task 1: uv workspace & configs
 ### Phase 3: Evaluation Harness & Baselines
 - [x] Task 8: Evaluation Metrics Suite — JSON Validity, Field F1/ANLS, Hungarian Line-Item F1, Error-Catch P/R (S)
 - [x] Task 9: Unified Inference Backends, Canonical Prompt & Baseline Benchmark Runner (M)
-- [ ] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen3-VL-4B & Gemini 3.5 Flash-Lite Free Tier)
+- [x] **Checkpoint 3:** Baselines Locked (Zero-shot Qwen3-VL-4B & Gemini 3.5 Flash-Lite Free Tier) *(n=50/split; `reports/benchmark_results.md`)*
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation
 - [ ] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)

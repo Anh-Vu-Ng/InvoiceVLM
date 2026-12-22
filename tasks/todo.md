@@ -252,9 +252,9 @@
 ---
 
 ### Checkpoint 3: Baselines Locked
-- [ ] Zero-shot `Qwen3-VL-4B-Instruct` evaluated on Kaggle/Colab T4 (`test_seen`, `test_unseen`, plus `test_unseen_real` if available).
+- [x] Zero-shot `Qwen3-VL-4B-Instruct` evaluated on Kaggle/Colab T4 (`test_seen`, `test_unseen`, plus `test_unseen_real` if available). *(n=50/split on Colab T4, `fp16` `sdpa` 4-bit NF4; `reports/benchmark_zeroshot_qwen3_vl_4b_n50.md`.)*
 - [x] `Gemini 3.5 Flash-Lite` free-tier reference evaluated on stratified subset with `n` and API-returned `model_version` clearly logged. *(n=50/split; served `model_version=gemini-3.5-flash-lite`; saved in `reports/benchmark_gemini_3_5_flash_lite_n50.md`.)*
-- [ ] Baseline metrics saved in `reports/benchmark_results.md` before starting QLoRA training.
+- [x] Baseline metrics saved in `reports/benchmark_results.md` before starting QLoRA training.
 
 ---
 
