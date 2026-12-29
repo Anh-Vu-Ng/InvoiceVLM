@@ -349,13 +349,13 @@
 **Description:** Implement `src/api/main.py` exposing `GET /health` and `POST /extract` (accepting PNG/JPG/JPEG/WEBP and multi-page PDF uploads up to `MAX_PAGES=10`), wiring `rasterize_document()` → active backend (`mock_demo` / `gemini_free` / `hf_qlora`) → `merge_pages()` → `reconcile_invoice()` → `ExtractionResponse`, and mounting `web/` static files at `/`.
 
 **Acceptance criteria:**
-- [ ] `GET /health` returns backend status, active model name, and `max_pages`.
-- [ ] `POST /extract` validates file type/size, returns `400` on unsupported files or PDFs exceeding `MAX_PAGES=10`, and returns valid `ExtractionResponse` with `pages_processed`, `latency_ms`, and full `reconciliation` checks.
-- [ ] Integration tests via FastAPI `TestClient` exercise single image, multi-page PDF, and invalid uploads using `mock_demo`.
+- [x] `GET /health` returns backend status, active model name, and `max_pages`.
+- [x] `POST /extract` validates file type/size, returns `400` on unsupported files or PDFs exceeding `MAX_PAGES=10`, and returns valid `ExtractionResponse` with `pages_processed`, `latency_ms`, and full `reconciliation` checks.
+- [x] Integration tests via FastAPI `TestClient` exercise single image, multi-page PDF, and invalid uploads using `mock_demo`.
 
 **Verification:**
-- [ ] Tests pass: `uv run pytest tests/test_api.py -v`
-- [ ] Lint passes: `uv run ruff check src/api/main.py tests/test_api.py`
+- [x] Tests pass: `uv run pytest tests/test_api.py -v` *(17 passed)*
+- [x] Lint passes: `uv run ruff check src/api/main.py tests/test_api.py`
 
 **Dependencies:** Task 4, Task 9
 
@@ -372,14 +372,14 @@
 **Description:** Build a polished, responsive zero-build static Web UI (`web/index.html`, `web/styles.css`, `web/app.js`) served directly by FastAPI — featuring drag-and-drop image/PDF upload, side-by-side preview (with multi-page navigation), structured header card, line-item table, color-coded reconciliation status badges with exact accounting deltas, raw JSON copy/download tab, and latency/page-count indicators — and write a concise, portfolio-ready `README.md` showcasing architecture, honest benchmark results, error-analysis highlights, and exact `uv run` instructions.
 
 **Acceptance criteria:**
-- [ ] UI renders cleanly with zero Node.js build step at `http://127.0.0.1:8000/`.
-- [ ] Upload → extract → inspect works end-to-end for single images and multi-page PDFs against `mock_demo` (and `gemini_free` when API key is configured).
-- [ ] `README.md` includes Mermaid architecture diagram, final benchmark table from `reports/benchmark_results.md`, honest trade-offs/limitations, and reproducible `uv` setup commands.
+- [x] UI renders cleanly with zero Node.js build step at `http://127.0.0.1:8000/`.
+- [x] Upload → extract → inspect works end-to-end for single images and multi-page PDFs against `mock_demo` (and `gemini_free` when API key is configured).
+- [x] `README.md` includes Mermaid architecture diagram, final benchmark table from `reports/benchmark_results.md`, honest trade-offs/limitations, and reproducible `uv` setup commands.
 
 **Verification:**
-- [ ] Run server: `uv run uvicorn src.api.main:app --port 8000`
-- [ ] Manual browser check: upload a sample PNG and a 2-page PDF, verify preview, extracted line items, reconciliation badges, JSON copy/download, and latency indicator.
-- [ ] Final suite check: `uv run pytest && uv run ruff check .`
+- [x] Run server: `uv run uvicorn src.api.main:app --port 8000`
+- [x] Manual browser check: upload a sample PNG and a 2-page PDF, verify preview, extracted line items, reconciliation badges, JSON copy/download, and latency indicator. *(Verified via browser subagent on 1280×800 and 390×844; fixed `[hidden] { display: none !important; }` CSS defect and PDF iframe title sync; 0 console/network errors.)*
+- [x] Final suite check: `uv run pytest && uv run ruff check .`
 
 **Dependencies:** Task 12, Task 13
 
@@ -394,7 +394,7 @@
 ---
 
 ### Checkpoint 5: Portfolio Ready
-- [ ] All unit & integration tests pass (`uv run pytest`) and `uv run ruff check .` is clean.
-- [ ] End-to-end Web UI demo verified on single image and multi-page PDF.
-- [ ] No raw copyrighted/PII images, `.env`, or checkpoints tracked in Git.
-- [ ] `README.md` ready for CV / GitHub showcase.
+- [x] All unit & integration tests pass (`uv run pytest`) and `uv run ruff check .` is clean.
+- [x] End-to-end Web UI demo verified on single image and multi-page PDF.
+- [x] No raw copyrighted/PII images, `.env`, or checkpoints tracked in Git.
+- [x] `README.md` ready for CV / GitHub showcase.

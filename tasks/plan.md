@@ -77,9 +77,9 @@ Task 1: uv workspace & configs
 - [x] **Checkpoint 4:** ML Core Complete *(n=50/split due to free Colab T4 compute budget; `reports/benchmark_results.md` + 5-section `reports/error_analysis.md` locked)*
 
 ### Phase 5: Serving API, Static Web UI & Portfolio Docs
-- [ ] Task 13: FastAPI Service (`/health`, `/extract`, static mount) & Integration Tests (S)
-- [ ] Task 14: Zero-Build Static Web UI (`web/`) & Portfolio `README.md` (M)
-- [ ] **Checkpoint 5:** Portfolio Ready
+- [x] Task 13: FastAPI Service (`/health`, `/extract`, static mount) & Integration Tests (S)
+- [x] Task 14: Zero-Build Static Web UI (`web/`) & Portfolio `README.md` (M)
+- [x] **Checkpoint 5:** Portfolio Ready *(381 tests passed, ruff clean, end-to-end browser check passed on PNG & 2-page PDF at 1280×800 and 390×844)*
 
 ## Parallelization Opportunities
 
