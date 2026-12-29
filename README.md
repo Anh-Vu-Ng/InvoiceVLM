@@ -61,7 +61,7 @@ Full 5-section analysis (6 automated buckets, 25 manually tagged `DocILE` failur
 
 - On `test_unseen_real`, Fine-tuned QLoRA records fewer errors than `Gemini 3.5 Flash-Lite` in 4/5 buckets (`header_field_drift` 35 vs 38, `date_or_currency_format_drift` 15 vs 16, `line_item_omission_or_hallucination` 26 vs 30, `tax_inclusive_or_discount_ambiguity` 7 vs 25). The remaining `Line-Item F1` gap concentrates in `line_item_math_or_column_shift` (`20` vs `11`).
 - On `test_unseen`, all `13/13` `vendor_name` regressions stem from a single 1-character spelling slip on synthetic `template_10` (`ANLS = 0.9827`).
-- Next-iteration P1 targets: raise `max_pixels` + unfreeze vision-language projector/merger, and rebalance `train.jsonl` with complete-`subtotal`/`tax_amount`/`qty` invoices.
+- **Next-iteration scaling hierarchy (higher-VRAM `L4`/`A100` GPUs):** Isolate gains in order of ROI — **(1)** raise `max_pixels` (`589K → 1M–2M` px) for small-digit OCR noise, **(2)** add LoRA on the vision-language projector/merger with `bf16` + `FlashAttention-2` to target column shifts (`20/50`), and **(3)** A/B scale `4B → 8B` (`Qwen/Qwen3-VL-8B-Instruct`) only alongside P1 data rebalancing & early stopping (weighing overfitting risk on `train=2,276` and ~`1.7–2×` latency/VRAM cost). See [reports/error_analysis.md §5.1](reports/error_analysis.md#51-scaling-trade-offs-on-higher-vram-gpus-l4-24gb--a100-40gb).
 
 ## Quickstart (`uv`)
 
@@ -90,6 +90,7 @@ uv run uvicorn src.api.main:app --port 8000
 uv run python -m src.training.train_qlora --config configs/train_qlora_t4.yaml --validate-only
 
 # Run training on Colab Tesla T4 via notebooks/train_qlora_t4.ipynb
+# Launch live Web UI demo on Colab T4 with the fine-tuned adapter via notebooks/demo_web_colab_t4.ipynb
 # Run resumable benchmark evaluation
 uv run python -m src.eval.run_benchmark --config configs/eval_config.yaml --backend mock_demo --limit 50
 
@@ -103,7 +104,7 @@ uv run python -m src.eval.error_analysis --output-json outputs/reports/error_ana
 InvoiceVLM-IDP/
 ├── configs/        # train_qlora_t4.yaml, eval_config.yaml
 ├── docs/           # Data pipeline audit, intent doc, archived v1 PRD
-├── notebooks/      # Colab T4 QLoRA training & eval notebooks
+├── notebooks/      # Colab T4 QLoRA training, eval, and live Web UI demo notebooks
 ├── reports/        # Locked Checkpoint 4 benchmark JSON/MD, training log, error analysis
 ├── src/
 │   ├── api/        # main.py (FastAPI), inference.py (backends), prompts.py

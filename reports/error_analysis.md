@@ -181,4 +181,15 @@ Paired sample-level comparison on identical `id`s (`n=50` per split, `seed=42`):
 | **P1** | Planned | Rebalance `train.jsonl` with higher share of complete-`subtotal` / `tax_amount` / `qty` `DocILE` invoices + explicit net-vs-gross prompt rule | Targets `subtotal` recall (`0.14`) and `tax_inclusive_or_discount_ambiguity` (`7/50`). |
 | **P1** | Planned | Raise `max_pixels` (e.g., `1,003,520` on L4/A100) + LoRA on **vision projector/merger** | Targets `line_item_math_or_column_shift` (**`20/50`** vs `11/50` Gemini) — largest remaining gap (`Line-Item F1 0.3992 → >0.55`). |
 | **P2** | Planned | Select best `eval_loss` checkpoint (step 500) + broader synthetic vendor names + larger `n=250–300` eval | Targets `template_10` typo (`13` sample regressions) and tighter confidence intervals. |
+| **P2** | Planned | Controlled A/B scale-up from `Qwen3-VL-4B-Instruct` → `Qwen3-VL-8B-Instruct` (paired with P1 data rebalancing & early stopping) | Targets complex layouts, multilingual diacritics, and net-vs-gross reasoning after resolution & projector gains are isolated. |
 | **P2** | Planned | Optimize serving stack (`vLLM` / `AWQ` / continuous batching) beyond free Colab T4 | Targets `4.7×` latency gap (`29.8s` T4 vs `6.3s` Gemini API). |
+
+### 5.1 Scaling Trade-Offs on Higher-VRAM GPUs (`L4 24GB` / `A100 40GB+`)
+
+When additional GPU VRAM becomes available, increasing parameter count (`4B → 8B`) is only **one** of three levers — and usually **not** the highest-ROI first step. In recommended A/B order:
+
+1. **Raise image resolution (`max_pixels`: `589,824 → 1M–2M` px) — *highest ROI first step*:** On free T4 (`16 GB`), scans are capped at `589,824` px (~`768×768`) to avoid backward OOM, which blurs small decimals and handwritten/curved receipt digits (`ocr_digit_or_date_noise`). Raising `max_pixels` improves fine-grained digit accuracy even while keeping the `4B` model.
+2. **Unfreeze vision-language projector/merger LoRA + `bf16` + `FlashAttention-2`:** Directly targets `line_item_math_or_column_shift` (`20/50` vs `11/50` Gemini — the single largest remaining `Line-Item F1` gap) while providing more stable gradients and lower activation overhead than T4 `fp16` + `sdpa`.
+3. **Scale base model size (`Qwen/Qwen3-VL-4B-Instruct` → `Qwen/Qwen3-VL-8B-Instruct`):** Improves robustness on complex layouts, multilingual diacritics, and net-vs-gross ambiguity — *with two practical caveats:*
+   - **Overfitting risk on small train sets (`train=2,276`):** Even the `4B` model reached its lowest `eval_loss` at step `500` (`0.0772`) and absorbed `DocILE`'s `subtotal=null` prior. Pair any `8B` run with P1 data rebalancing and early stopping.
+   - **Inference latency & VRAM trade-off:** `8B` is typically ~`1.7–2×` slower and heavier to serve than `4B`. In production, a high-resolution `4B` (`max_pixels >= 1M`) + projector LoRA + optimized serving (`vLLM`) often sits higher on the accuracy/latency Pareto frontier than a low-resolution `8B`.
