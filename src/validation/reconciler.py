@@ -32,12 +32,12 @@ def tolerance_for(
 
 
 def _check_line_sum(invoice: InvoiceExtraction, tol: Decimal) -> tuple[CheckResult, str | None]:
-    if not invoice.line_items or invoice.subtotal is None:
+    if not invoice.line_items:
         return (
             CheckResult(
                 name="line_sum_check",
                 status="skipped",
-                message="Skipped: requires line_items and subtotal.",
+                message="Skipped: requires line_items and subtotal or total_amount.",
             ),
             None,
         )
@@ -55,6 +55,73 @@ def _check_line_sum(invoice: InvoiceExtraction, tol: Decimal) -> tuple[CheckResu
         (item.amount for item in invoice.line_items if item.amount is not None),
         start=Decimal("0"),
     )
+
+    if invoice.subtotal is None:
+        if invoice.total_amount is None:
+            return (
+                CheckResult(
+                    name="line_sum_check",
+                    status="skipped",
+                    message="Skipped: requires subtotal or total_amount.",
+                ),
+                None,
+            )
+        tax = invoice.tax_amount if invoice.tax_amount is not None else Decimal("0")
+        shipping = invoice.shipping_amount if invoice.shipping_amount is not None else Decimal("0")
+        discount = invoice.discount_amount if invoice.discount_amount is not None else Decimal("0")
+        expected_total = line_sum + tax + shipping - discount
+        balanced_delta = expected_total - invoice.total_amount
+        if abs(balanced_delta) <= tol:
+            return (
+                CheckResult(
+                    name="line_sum_check",
+                    status="passed",
+                    expected=invoice.total_amount,
+                    actual=expected_total,
+                    delta=balanced_delta,
+                    message=(
+                        "Subtotal missing; line sum plus tax/shipping minus discount "
+                        "matches total_amount within tolerance."
+                    ),
+                ),
+                "line_sum_checked_against_total",
+            )
+        total_delta = line_sum - invoice.total_amount
+        if abs(total_delta) <= tol:
+            warning = (
+                "tax_inclusive_lines"
+                if invoice.tax_amount is not None
+                else "line_sum_checked_against_total"
+            )
+            return (
+                CheckResult(
+                    name="line_sum_check",
+                    status="passed",
+                    expected=invoice.total_amount,
+                    actual=line_sum,
+                    delta=total_delta,
+                    message=(
+                        "Subtotal missing; sum of line item amounts matches total_amount "
+                        "within tolerance."
+                    ),
+                ),
+                warning,
+            )
+        return (
+            CheckResult(
+                name="line_sum_check",
+                status="failed",
+                expected=invoice.total_amount,
+                actual=expected_total,
+                delta=balanced_delta,
+                message=(
+                    f"Subtotal missing; line sum adjusted total {expected_total} does not match "
+                    f"total_amount {invoice.total_amount} (tol={tol})."
+                ),
+            ),
+            None,
+        )
+
     subtotal_delta = line_sum - invoice.subtotal
     if abs(subtotal_delta) <= tol:
         return (

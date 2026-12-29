@@ -314,3 +314,64 @@ class TestReconcileInvoice:
         assert line_sum.expected is None
         assert line_sum.actual is None
         assert line_sum.delta is None
+
+    def test_line_sum_fallback_when_subtotal_is_none_passes_without_tax(self) -> None:
+        invoice = InvoiceExtraction(
+            currency="USD",
+            subtotal=None,
+            tax_amount=None,
+            total_amount=Decimal("100.00"),
+            line_items=[
+                LineItem(description="Item 1", amount=Decimal("60.00")),
+                LineItem(description="Item 2", amount=Decimal("40.00")),
+            ],
+        )
+        result = reconcile_invoice(invoice)
+        line_sum = _check_by_name(result, "line_sum_check")
+        assert line_sum.status == "passed"
+        assert line_sum.expected == Decimal("100.00")
+        assert line_sum.actual == Decimal("100.00")
+        assert line_sum.delta == Decimal("0.00")
+        assert "line_sum_checked_against_total" in result.warnings
+        assert result.needs_review is False
+
+    def test_line_sum_fallback_when_subtotal_is_none_uses_tax_and_warns(self) -> None:
+        net_inv = InvoiceExtraction(
+            currency="USD",
+            subtotal=None,
+            tax_amount=Decimal("10.00"),
+            total_amount=Decimal("110.00"),
+            line_items=[
+                LineItem(description="Item 1", amount=Decimal("60.00")),
+                LineItem(description="Item 2", amount=Decimal("40.00")),
+            ],
+        )
+        net_res = reconcile_invoice(net_inv)
+        assert _check_by_name(net_res, "line_sum_check").status == "passed"
+        assert "line_sum_checked_against_total" in net_res.warnings
+        assert net_res.needs_review is False
+
+        gross_inv = net_inv.model_copy(update={"total_amount": Decimal("100.00")})
+        gross_res = reconcile_invoice(gross_inv)
+        assert _check_by_name(gross_res, "line_sum_check").status == "passed"
+        assert "tax_inclusive_lines" in gross_res.warnings
+        assert gross_res.needs_review is False
+
+    def test_line_sum_fallback_when_subtotal_is_none_flags_mismatch(self) -> None:
+        invoice = InvoiceExtraction(
+            currency="USD",
+            subtotal=None,
+            tax_amount=None,
+            total_amount=Decimal("120.00"),
+            line_items=[
+                LineItem(description="Item 1", amount=Decimal("60.00")),
+                LineItem(description="Item 2", amount=Decimal("40.00")),
+            ],
+        )
+        result = reconcile_invoice(invoice)
+        line_sum = _check_by_name(result, "line_sum_check")
+        assert line_sum.status == "failed"
+        assert line_sum.expected == Decimal("120.00")
+        assert line_sum.actual == Decimal("100.00")
+        assert line_sum.delta == Decimal("-20.00")
+        assert result.needs_review is True

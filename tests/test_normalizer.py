@@ -18,7 +18,9 @@ from src.schemas.normalizer import (
 
 
 class TestParseDecimal:
-    @pytest.mark.parametrize("raw", [None, "", "   ", "-", "N/A", "n/a", "null", "None"])
+    @pytest.mark.parametrize(
+        "raw", [None, "", "   ", "-", "NA", "na", "N/A", "n/a", "nil", "null", "None"]
+    )
     def test_returns_none_for_empty_and_placeholders(self, raw: str | None) -> None:
         assert parse_decimal(raw) is None
 
@@ -78,6 +80,11 @@ class TestParseDecimal:
             ("-$.73", Decimal("-0.73")),
             ("3800.", Decimal("3800")),
             ("$3100.", Decimal("3100")),
+            # Accounting credit suffix
+            ("26.10CR", Decimal("-26.10")),
+            ("26.10 cr", Decimal("-26.10")),
+            ("$26.10 CR", Decimal("-26.10")),
+            ("1,234.50CR", Decimal("-1234.50")),
         ],
     )
     def test_parses_localized_monetary_strings(self, raw: str, expected: Decimal) -> None:
@@ -96,6 +103,10 @@ class TestParseDecimal:
             "1.23.45",
             ".",
             "$26.27.",
+            "-26.10CR",
+            "(26.10CR)",
+            "CR",
+            "OCR",
         ],
     )
     def test_raises_value_error_for_invalid_strings(self, bad: str) -> None:
@@ -136,6 +147,7 @@ class TestNormalizeDiscount:
             ("-15.00", Decimal("15.00")),
             ("(15.00)", Decimal("15.00")),
             ("-$15.00", Decimal("15.00")),
+            ("15.00CR", Decimal("15.00")),
             (Decimal("-15.00"), Decimal("15.00")),
             ("15.00", Decimal("15.00")),
             (Decimal("0"), Decimal("0")),

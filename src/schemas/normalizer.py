@@ -8,7 +8,7 @@ from typing import Any
 
 from src.schemas.invoice import InvoiceExtraction
 
-_NULL_PLACEHOLDERS: frozenset[str] = frozenset({"", "-", "n/a", "null", "none"})
+_NULL_PLACEHOLDERS: frozenset[str] = frozenset({"", "-", "na", "n/a", "nil", "null", "none"})
 
 CURRENCY_SYMBOL_MAP: dict[str, str] = {
     "$": "USD",
@@ -33,6 +33,7 @@ _CURRENCY_SYMBOLS_DESC: tuple[str, ...] = tuple(
 _ISO_CODE_RE = re.compile(r"^[A-Za-z]{3}$")
 _LEADING_ISO_RE = re.compile(r"^[A-Za-z]{3}\s+")
 _TRAILING_ISO_RE = re.compile(r"\s+[A-Za-z]{3}$")
+_CREDIT_SUFFIX_RE = re.compile(r"(?<=\d)\s*cr$", re.IGNORECASE)
 _SPACE_GROUPED_RE = re.compile(r"^\d{1,3}( \d{3})+([.,]\d+)?$")
 _ISO_DATE_RE = re.compile(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$")
 _NUMERIC_DATE_RE = re.compile(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$")
@@ -185,6 +186,13 @@ def parse_decimal(value: Decimal | int | float | str | None) -> Decimal | None:
         text = text[1:].strip()
 
     text = _strip_currency_affix(text, leading=False)
+    credit_negative = False
+    credit_match = _CREDIT_SUFFIX_RE.search(text)
+    if credit_match is not None:
+        if sign is not None or paren_negative:
+            raise ValueError(f"Conflicting sign and CR suffix in {value!r}")
+        text = text[: credit_match.start()].strip()
+        credit_negative = True
     normalized = _normalize_numeric_token(text, value)
 
     try:
@@ -192,7 +200,7 @@ def parse_decimal(value: Decimal | int | float | str | None) -> Decimal | None:
     except InvalidOperation as exc:
         raise ValueError(f"Invalid monetary value: {value!r}") from exc
 
-    if sign == "-" or paren_negative:
+    if sign == "-" or paren_negative or credit_negative:
         result = -result
     if not result.is_finite():
         raise ValueError(f"Non-finite Decimal is not allowed: {value!r}")
