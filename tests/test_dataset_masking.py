@@ -1,6 +1,7 @@
 """Unit tests for VLM chat-template dataset, max_pixels config, and assistant-only masking."""
 
 import json
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ import yaml
 from PIL import Image
 
 from src.api.prompts import SYSTEM_PROMPT, USER_PROMPT
+from src.data.preprocess import cap_image_pixels
 from src.schemas.invoice import InvoiceExtraction, LineItem
 from src.training import (
     DEFAULT_MAX_PIXELS,
@@ -71,6 +73,40 @@ class _FakeV5ImageProcessor:
 
 class _FakeV4ImageProcessor:
     def __init__(self, max_pixels: int = 12845056, min_pixels: int = 3136) -> None:
+        self.max_pixels = max_pixels
+        self.min_pixels = min_pixels
+
+
+@dataclass
+class _FakeSizeDict:
+    """Mimics transformers v5 SizeDict where isinstance(size, dict) is False."""
+
+    height: int | None = None
+    width: int | None = None
+    longest_edge: int = 16777216
+    shortest_edge: int = 65536
+
+
+@dataclass(frozen=True)
+class _FakeFrozenSizeDict:
+    longest_edge: int = 16777216
+    shortest_edge: int = 65536
+
+
+class _FakeSizeDictImageProcessor:
+    def __init__(self, size: Any) -> None:
+        self.size = size
+
+
+class _FakeHybridV5ImageProcessor:
+    def __init__(
+        self,
+        longest_edge: int = 16777216,
+        shortest_edge: int = 65536,
+        max_pixels: int = 16777216,
+        min_pixels: int = 65536,
+    ) -> None:
+        self.size = {"longest_edge": longest_edge, "shortest_edge": shortest_edge}
         self.max_pixels = max_pixels
         self.min_pixels = min_pixels
 
@@ -282,6 +318,58 @@ class TestMaxPixelsConfig:
         assert img_proc.max_pixels == 589824
         assert img_proc.min_pixels == 131072
 
+    def test_configure_processor_updates_mutable_sizedict(self) -> None:
+        size_obj = _FakeSizeDict()
+        img_proc = _FakeSizeDictImageProcessor(size=size_obj)
+        processor = _FakeQwenVLProcessor(image_processor=img_proc)
+
+        assert not isinstance(img_proc.size, dict)
+        configure_processor_max_pixels(processor, max_pixels=DEFAULT_MAX_PIXELS)
+
+        assert img_proc.size.longest_edge == DEFAULT_MAX_PIXELS
+        assert img_proc.size.shortest_edge == DEFAULT_MIN_PIXELS
+
+    def test_configure_processor_replaces_frozen_sizedict(self) -> None:
+        size_obj = _FakeFrozenSizeDict()
+        img_proc = _FakeSizeDictImageProcessor(size=size_obj)
+        processor = _FakeQwenVLProcessor(image_processor=img_proc)
+
+        configure_processor_max_pixels(processor, max_pixels=DEFAULT_MAX_PIXELS)
+
+        assert isinstance(img_proc.size, dict)
+        assert img_proc.size["longest_edge"] == DEFAULT_MAX_PIXELS
+        assert img_proc.size["shortest_edge"] == DEFAULT_MIN_PIXELS
+
+    def test_configure_processor_updates_both_size_and_pixel_attrs(self) -> None:
+        img_proc = _FakeHybridV5ImageProcessor()
+        processor = _FakeQwenVLProcessor(image_processor=img_proc)
+
+        configure_processor_max_pixels(processor, max_pixels=DEFAULT_MAX_PIXELS)
+
+        assert img_proc.size["longest_edge"] == DEFAULT_MAX_PIXELS
+        assert img_proc.size["shortest_edge"] == DEFAULT_MIN_PIXELS
+        assert img_proc.max_pixels == DEFAULT_MAX_PIXELS
+        assert img_proc.min_pixels == DEFAULT_MIN_PIXELS
+
+    def test_cap_image_pixels_noop_downscale_extreme_aspect_and_validation(self) -> None:
+        small = _make_rgb_image((595, 841))
+        assert cap_image_pixels(small, max_pixels=DEFAULT_MAX_PIXELS) is small
+
+        huge = _make_rgb_image((1875, 2339))
+        capped = cap_image_pixels(huge, max_pixels=DEFAULT_MAX_PIXELS)
+        assert capped.width * capped.height <= DEFAULT_MAX_PIXELS
+        assert abs((huge.width / huge.height) - (capped.width / capped.height)) < 0.02
+
+        strip = _make_rgb_image((4000, 20))
+        capped_strip = cap_image_pixels(strip, max_pixels=1000, min_side=32)
+        assert capped_strip.width * capped_strip.height <= 1000
+        assert capped_strip.width >= 1 and capped_strip.height >= 1
+
+        with pytest.raises(ValueError, match="max_pixels"):
+            cap_image_pixels(small, max_pixels=0)
+        with pytest.raises(ValueError, match="min_side"):
+            cap_image_pixels(small, max_pixels=1000, min_side=0)
+
     @pytest.mark.parametrize(
         ("max_pixels", "min_pixels"),
         [
@@ -451,6 +539,37 @@ class TestVLMInvoiceDataCollator:
         collator = VLMInvoiceDataCollator(processor, return_tensors=None)
         with pytest.raises(ValueError, match="empty"):
             collator([])
+
+    def test_collator_caps_oversized_image_before_calling_processor(self) -> None:
+        seen_sizes: list[tuple[int, int]] = []
+
+        class _RecordingProcessor(_FakeQwenVLProcessor):
+            def __call__(
+                self,
+                *,
+                text: list[str],
+                images: list[Image.Image],
+                padding: bool = True,
+                return_tensors: str | None = None,
+            ) -> dict[str, Any]:
+                seen_sizes.extend(img.size for img in images)
+                return super().__call__(
+                    text=text,
+                    images=images,
+                    padding=padding,
+                    return_tensors=return_tensors,
+                )
+
+        processor = _RecordingProcessor()
+        collator = VLMInvoiceDataCollator(
+            processor, max_pixels=DEFAULT_MAX_PIXELS, return_tensors=None
+        )
+        huge_img = _make_rgb_image((1875, 2339))
+        collator([{"image": huge_img, "target_text": format_target_json(_sample_target_dict())}])
+
+        assert seen_sizes
+        for width, height in seen_sizes:
+            assert width * height <= DEFAULT_MAX_PIXELS
 
 
 class TestInvoiceVLMDataset:

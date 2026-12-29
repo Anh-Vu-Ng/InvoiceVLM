@@ -1,6 +1,7 @@
 """Image normalization and PyMuPDF document rasterization utilities."""
 
 import io
+import math
 from pathlib import Path
 
 import pymupdf
@@ -26,6 +27,33 @@ def normalize_image(image: Image.Image) -> Image.Image:
     if transposed.mode != "RGB":
         return transposed.convert("RGB")
     return transposed
+
+
+def cap_image_pixels(
+    image: Image.Image,
+    max_pixels: int,
+    *,
+    min_side: int = 32,
+) -> Image.Image:
+    """Downscale an image proportionally if ``width * height`` exceeds ``max_pixels``."""
+    if max_pixels <= 0:
+        raise ValueError(f"max_pixels must be positive, got {max_pixels}.")
+    if min_side < 1:
+        raise ValueError(f"min_side must be >= 1, got {min_side}.")
+
+    width, height = image.size
+    if width * height <= max_pixels:
+        return image
+
+    scale = math.sqrt(max_pixels / (width * height))
+    new_width = max(min_side, math.floor(width * scale))
+    new_height = max(min_side, math.floor(height * scale))
+    if new_width * new_height > max_pixels:
+        if new_width >= new_height:
+            new_width = max(1, max_pixels // new_height)
+        else:
+            new_height = max(1, max_pixels // new_width)
+    return image.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
 
 def rasterize_pdf_bytes(

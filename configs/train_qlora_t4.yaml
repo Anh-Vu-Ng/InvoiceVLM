@@ -38,6 +38,7 @@ training:
   max_pixels: 589824  # 576 * 32 * 32 (Qwen3-VL patch_size=16, merge=2)
   logging_steps: 10
   save_steps: 100
+  save_total_limit: 3
   eval_steps: 100
   output_dir: "outputs/qwen3_vl_4b_qlora"
   push_to_hub: false

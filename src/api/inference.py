@@ -14,7 +14,13 @@ from typing import Any, Protocol
 from PIL import Image
 
 from src.api.prompts import SYSTEM_PROMPT, USER_PROMPT, build_vlm_messages
-from src.data.preprocess import DEFAULT_DPI, MAX_PAGES, normalize_image, rasterize_document
+from src.data.preprocess import (
+    DEFAULT_DPI,
+    MAX_PAGES,
+    cap_image_pixels,
+    normalize_image,
+    rasterize_document,
+)
 from src.eval.metrics import parse_and_repair_json
 from src.schemas.invoice import ExtractionResponse, InvoiceExtraction, LineItem
 from src.validation.page_merger import merge_and_reconcile
@@ -266,15 +272,28 @@ class HfQloraBackend:
         processor = AutoProcessor.from_pretrained(self.base_model)
         image_processor = getattr(processor, "image_processor", None)
         if image_processor is not None:
+            shortest_edge = min(self.max_pixels, 256 * 32 * 32)
             size = getattr(image_processor, "size", None)
             if isinstance(size, dict) and "longest_edge" in size:
                 image_processor.size = {
                     **size,
                     "longest_edge": self.max_pixels,
-                    "shortest_edge": min(self.max_pixels, 256 * 32 * 32),
+                    "shortest_edge": shortest_edge,
                 }
-            elif hasattr(image_processor, "max_pixels"):
+            elif size is not None and hasattr(size, "longest_edge"):
+                try:
+                    size.longest_edge = self.max_pixels
+                    if hasattr(size, "shortest_edge"):
+                        size.shortest_edge = shortest_edge
+                except (AttributeError, TypeError):
+                    image_processor.size = {
+                        "longest_edge": self.max_pixels,
+                        "shortest_edge": shortest_edge,
+                    }
+            if hasattr(image_processor, "max_pixels"):
                 image_processor.max_pixels = self.max_pixels
+            if hasattr(image_processor, "min_pixels"):
+                image_processor.min_pixels = shortest_edge
         model = AutoModelForImageTextToText.from_pretrained(
             self.base_model,
             quantization_config=bnb_config,
@@ -293,7 +312,7 @@ class HfQloraBackend:
 
     def extract_page_raw(self, image: Image.Image) -> RawPrediction:
         model, processor = self._load_model()
-        norm_image = normalize_image(image)
+        norm_image = cap_image_pixels(normalize_image(image), self.max_pixels)
         messages = build_vlm_messages(norm_image)
         prompt_text = processor.apply_chat_template(
             messages,

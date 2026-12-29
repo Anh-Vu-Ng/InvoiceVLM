@@ -11,7 +11,7 @@ from PIL import Image
 
 from src.api.prompts import build_vlm_messages
 from src.data.dedup_and_split import read_jsonl
-from src.data.preprocess import normalize_image
+from src.data.preprocess import cap_image_pixels, normalize_image
 from src.schemas.invoice import InvoiceExtraction
 
 IGNORE_INDEX: int = -100
@@ -72,10 +72,21 @@ def configure_processor_max_pixels(
                 "longest_edge": max_pixels,
                 "shortest_edge": shortest_edge,
             }
-        elif hasattr(image_processor, "max_pixels"):
+        elif size is not None and hasattr(size, "longest_edge"):
+            # transformers v5 uses a SizeDict dataclass where isinstance(size, dict) is False.
+            try:
+                size.longest_edge = max_pixels
+                if hasattr(size, "shortest_edge"):
+                    size.shortest_edge = shortest_edge
+            except (AttributeError, TypeError):
+                image_processor.size = {
+                    "longest_edge": max_pixels,
+                    "shortest_edge": shortest_edge,
+                }
+        if hasattr(image_processor, "max_pixels"):
             image_processor.max_pixels = max_pixels
-            if hasattr(image_processor, "min_pixels"):
-                image_processor.min_pixels = shortest_edge
+        if hasattr(image_processor, "min_pixels"):
+            image_processor.min_pixels = shortest_edge
     return processor
 
 
@@ -281,7 +292,7 @@ class VLMInvoiceDataCollator:
         full_texts: list[str] = []
 
         for item in features:
-            image = normalize_image(item["image"])
+            image = cap_image_pixels(normalize_image(item["image"]), self.max_pixels)
             if "target_text" in item and isinstance(item["target_text"], str):
                 target_text = item["target_text"]
             else:
