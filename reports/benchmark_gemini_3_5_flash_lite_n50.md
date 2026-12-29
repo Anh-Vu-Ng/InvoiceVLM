@@ -9,9 +9,9 @@
 
 | Split | n | Raw JSON | Repaired JSON | Header F1 | Header ANLS | Line-Item F1 | Recon Pass | Error-Catch P / R | Latency (med / p95 ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `test_seen` | 50 | 100.0% | 100.0% | 0.9868 | 1.0000 | 0.9971 | 74.0% | 0.0% / 0.0% | 7138.3 / 12914.5 |
-| `test_unseen` | 50 | 100.0% | 100.0% | 0.9665 | 0.9971 | 1.0000 | 50.0% | 48.0% / 85.7% | 6282.1 / 17507.1 |
-| `test_unseen_real` | 50 | 100.0% | 100.0% | 0.8000 | 0.9330 | 0.5843 | 88.0% | 100.0% / 12.8% | 6263.3 / 20610.0 |
+| `test_seen` | 50 | 100.0% | 100.0% | 0.9868 | 1.0000 | 0.9971 | 26.0% | 13.5% / 55.6% | 7138.3 / 12914.5 |
+| `test_unseen` | 50 | 100.0% | 100.0% | 0.9665 | 0.9971 | 1.0000 | 24.0% | 36.8% / 100.0% | 6282.1 / 17507.1 |
+| `test_unseen_real` | 50 | 100.0% | 100.0% | 0.8000 | 0.9330 | 0.5843 | 84.0% | 100.0% / 17.0% | 6263.3 / 20610.0 |
 
 > **Note (Option 1 dataset caveat):** `total_balance_check` and Reconciliation Ablation (`needs_review`) are valid on `DocILE` (`test_unseen_real`). On `FATURA2` (`test_seen`, `test_unseen`), upstream synthetic `TOTAL` values contradict `subtotal + tax - discount` on the rendered images (`0/501` pass), so report only extraction metrics, `line_sum_check`, and `line_math_check` for `FATURA2`.
 
@@ -19,9 +19,9 @@
 
 | Split | `line_sum_check` (P/F/S) | `total_balance_check` (P/F/S) | `line_math_check` (P/F/S) | TP | FP | FN | TN | Flagged |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `test_seen` | 17/0/33 | 0/13/37 | 41/0/9 | 0 | 13 | 9 | 28 | 26.0% |
-| `test_unseen` | 12/0/38 | 0/25/25 | 25/0/25 | 12 | 13 | 2 | 23 | 50.0% |
-| `test_unseen_real` | 21/4/25 | 10/2/38 | 21/2/27 | 6 | 0 | 41 | 3 | 12.0% |
+| `test_seen` | 17/24/9 | 0/13/37 | 41/0/9 | 5 | 32 | 4 | 9 | 74.0% |
+| `test_unseen` | 12/13/25 | 0/25/25 | 25/0/25 | 14 | 24 | 0 | 12 | 76.0% |
+| `test_unseen_real` | 38/7/5 | 10/2/38 | 21/2/27 | 8 | 0 | 39 | 3 | 16.0% |
 
 ## Per-Field Header F1
 

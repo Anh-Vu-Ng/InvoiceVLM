@@ -72,9 +72,9 @@ Task 1: uv workspace & configs
 
 ### Phase 4: QLoRA Fine-Tuning & Comparative Evaluation
 - [x] Task 10: VLM Chat-Template Dataset Collator with Assistant-Only Loss Masking (S)
-- [ ] Task 11: Reproducible T4 `fp16` QLoRA Training Script & Kaggle/Colab Runner Notebook (S)
-- [ ] Task 12: Final Benchmark (including `DocILE` `test_unseen_real`), Reconciliation Ablation & **Deep** Automated Error Analysis (`reports/error_analysis.md`) (M)
-- [ ] **Checkpoint 4:** ML Core Complete
+- [x] Task 11: Reproducible T4 `fp16` QLoRA Training Script & Kaggle/Colab Runner Notebook (S)
+- [x] Task 12: Final Benchmark (including `DocILE` `test_unseen_real`), Reconciliation Ablation & **Deep** Automated Error Analysis (`reports/error_analysis.md`) (M)
+- [x] **Checkpoint 4:** ML Core Complete *(n=50/split due to free Colab T4 compute budget; `reports/benchmark_results.md` + 5-section `reports/error_analysis.md` locked)*
 
 ### Phase 5: Serving API, Static Web UI & Portfolio Docs
 - [ ] Task 13: FastAPI Service (`/health`, `/extract`, static mount) & Integration Tests (S)

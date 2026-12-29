@@ -140,12 +140,12 @@
           "recall": 0.9132947976878613,
           "f1": 0.9132947976878613
         },
-        "reconciliation_pass_rate": 0.18,
+        "reconciliation_pass_rate": 0.14,
         "check_counts": {
           "line_sum_check": {
             "passed": 18,
-            "failed": 24,
-            "skipped": 8
+            "failed": 26,
+            "skipped": 6
           },
           "total_balance_check": {
             "passed": 0,
@@ -159,15 +159,15 @@
           }
         },
         "error_catch": {
-          "tp": 29,
-          "fp": 12,
-          "fn": 4,
-          "tn": 5,
-          "precision": 0.7073170731707317,
-          "recall": 0.8787878787878788,
-          "f1": 0.7837837837837839,
+          "tp": 30,
+          "fp": 13,
+          "fn": 3,
+          "tn": 4,
+          "precision": 0.6976744186046512,
+          "recall": 0.9090909090909091,
+          "f1": 0.7894736842105263,
           "total": 50,
-          "flagged_rate": 0.82
+          "flagged_rate": 0.86
         },
         "latency_median_ms": 25244.457442499992,
         "latency_p95_ms": 33729.05275059993
@@ -352,87 +352,87 @@
       "model_versions": [
         "Qwen/Qwen3-VL-4B-Instruct:zero-shot"
       ],
-      "cache_hits": 36,
-      "fresh_calls": 14,
+      "cache_hits": 50,
+      "fresh_calls": 0,
       "metrics": {
         "num_samples": 50,
-        "raw_json_valid_rate": 0.98,
-        "repaired_json_valid_rate": 0.98,
+        "raw_json_valid_rate": 1.0,
+        "repaired_json_valid_rate": 1.0,
         "header": {
-          "tp": 149,
-          "fp": 185,
-          "fn": 104,
-          "precision": 0.44610778443113774,
-          "recall": 0.5889328063241107,
-          "f1": 0.5076660988074958,
-          "mean_anls": 0.7409661025809259,
+          "tp": 153,
+          "fp": 192,
+          "fn": 100,
+          "precision": 0.4434782608695652,
+          "recall": 0.6047430830039525,
+          "f1": 0.5117056856187291,
+          "mean_anls": 0.762130123744947,
           "per_field": {
             "vendor_name": {
               "tp": 23,
-              "fp": 19,
+              "fp": 20,
               "fn": 16,
-              "precision": 0.5476190476190477,
+              "precision": 0.5348837209302325,
               "recall": 0.5897435897435898,
-              "f1": 0.5679012345679013,
+              "f1": 0.5609756097560975,
               "mean_anls": 0.6996704117268633
             },
             "vendor_tax_id": {
               "tp": 1,
-              "fp": 12,
+              "fp": 13,
               "fn": 10,
-              "precision": 0.07692307692307693,
+              "precision": 0.07142857142857142,
               "recall": 0.09090909090909091,
-              "f1": 0.08333333333333334,
+              "f1": 0.08,
               "mean_anls": 0.17355371900826447
             },
             "invoice_number": {
-              "tp": 30,
+              "tp": 31,
               "fp": 14,
-              "fn": 15,
-              "precision": 0.6818181818181818,
-              "recall": 0.6666666666666666,
-              "f1": 0.6741573033707865,
-              "mean_anls": 0.8232523649190318
+              "fn": 14,
+              "precision": 0.6888888888888889,
+              "recall": 0.6888888888888889,
+              "f1": 0.6888888888888889,
+              "mean_anls": 0.845474587141254
             },
             "invoice_date": {
-              "tp": 20,
+              "tp": 21,
               "fp": 18,
-              "fn": 29,
-              "precision": 0.5263157894736842,
-              "recall": 0.40816326530612246,
-              "f1": 0.45977011494252873,
-              "mean_anls": 0.6836734693877551
+              "fn": 28,
+              "precision": 0.5384615384615384,
+              "recall": 0.42857142857142855,
+              "f1": 0.4772727272727273,
+              "mean_anls": 0.7040816326530612
             },
             "due_date": {
-              "tp": 4,
+              "tp": 5,
               "fp": 11,
-              "fn": 5,
-              "precision": 0.26666666666666666,
-              "recall": 0.4444444444444444,
-              "f1": 0.33333333333333337,
-              "mean_anls": 0.7
+              "fn": 4,
+              "precision": 0.3125,
+              "recall": 0.5555555555555556,
+              "f1": 0.39999999999999997,
+              "mean_anls": 0.8111111111111111
             },
             "currency": {
-              "tp": 34,
+              "tp": 35,
               "fp": 12,
-              "fn": 2,
-              "precision": 0.7391304347826086,
-              "recall": 0.9444444444444444,
-              "f1": 0.8292682926829269,
-              "mean_anls": 0.9444444444444444
+              "fn": 1,
+              "precision": 0.7446808510638298,
+              "recall": 0.9722222222222222,
+              "f1": 0.8433734939759036,
+              "mean_anls": 0.9722222222222222
             },
             "subtotal": {
               "tp": 4,
-              "fp": 42,
+              "fp": 43,
               "fn": 3,
-              "precision": 0.08695652173913043,
+              "precision": 0.0851063829787234,
               "recall": 0.5714285714285714,
-              "f1": 0.15094339622641512,
+              "f1": 0.14814814814814814,
               "mean_anls": null
             },
             "discount_amount": {
               "tp": 0,
-              "fp": 21,
+              "fp": 22,
               "fn": 0,
               "precision": 0.0,
               "recall": 0.0,
@@ -441,7 +441,7 @@
             },
             "shipping_amount": {
               "tp": 0,
-              "fp": 4,
+              "fp": 5,
               "fn": 0,
               "precision": 0.0,
               "recall": 0.0,
@@ -450,60 +450,60 @@
             },
             "tax_amount": {
               "tp": 4,
-              "fp": 14,
+              "fp": 15,
               "fn": 3,
-              "precision": 0.2222222222222222,
+              "precision": 0.21052631578947367,
               "recall": 0.5714285714285714,
-              "f1": 0.32,
+              "f1": 0.3076923076923077,
               "mean_anls": null
             },
             "total_amount": {
               "tp": 29,
-              "fp": 18,
+              "fp": 19,
               "fn": 21,
-              "precision": 0.6170212765957447,
+              "precision": 0.6041666666666666,
               "recall": 0.58,
-              "f1": 0.5979381443298969,
+              "f1": 0.5918367346938774,
               "mean_anls": null
             }
           }
         },
         "line_items": {
           "tp": 28,
-          "fp": 108,
+          "fp": 115,
           "fn": 213,
-          "precision": 0.20588235294117646,
+          "precision": 0.1958041958041958,
           "recall": 0.11618257261410789,
-          "f1": 0.14854111405835543
+          "f1": 0.14583333333333334
         },
-        "reconciliation_pass_rate": 0.56,
+        "reconciliation_pass_rate": 0.58,
         "check_counts": {
           "line_sum_check": {
             "passed": 19,
             "failed": 18,
-            "skipped": 12
+            "skipped": 13
           },
           "total_balance_check": {
-            "passed": 12,
+            "passed": 13,
             "failed": 6,
             "skipped": 31
           },
           "line_math_check": {
-            "passed": 14,
+            "passed": 15,
             "failed": 5,
             "skipped": 30
           }
         },
         "error_catch": {
-          "tp": 22,
+          "tp": 21,
           "fp": 0,
-          "fn": 28,
+          "fn": 29,
           "tn": 0,
           "precision": 1.0,
-          "recall": 0.44,
-          "f1": 0.6111111111111112,
+          "recall": 0.42,
+          "f1": 0.5915492957746479,
           "total": 50,
-          "flagged_rate": 0.44
+          "flagged_rate": 0.42
         },
         "latency_median_ms": 19628.703656500023,
         "latency_p95_ms": 61717.09638380013

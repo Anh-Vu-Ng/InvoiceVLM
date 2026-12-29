@@ -140,12 +140,12 @@
           "recall": 1.0,
           "f1": 0.9971181556195965
         },
-        "reconciliation_pass_rate": 0.74,
+        "reconciliation_pass_rate": 0.26,
         "check_counts": {
           "line_sum_check": {
             "passed": 17,
-            "failed": 0,
-            "skipped": 33
+            "failed": 24,
+            "skipped": 9
           },
           "total_balance_check": {
             "passed": 0,
@@ -159,15 +159,15 @@
           }
         },
         "error_catch": {
-          "tp": 0,
-          "fp": 13,
-          "fn": 9,
-          "tn": 28,
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
+          "tp": 5,
+          "fp": 32,
+          "fn": 4,
+          "tn": 9,
+          "precision": 0.13513513513513514,
+          "recall": 0.5555555555555556,
+          "f1": 0.2173913043478261,
           "total": 50,
-          "flagged_rate": 0.26
+          "flagged_rate": 0.74
         },
         "latency_median_ms": 7138.342599999305,
         "latency_p95_ms": 12914.4505249993
@@ -308,12 +308,12 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "reconciliation_pass_rate": 0.5,
+        "reconciliation_pass_rate": 0.24,
         "check_counts": {
           "line_sum_check": {
             "passed": 12,
-            "failed": 0,
-            "skipped": 38
+            "failed": 13,
+            "skipped": 25
           },
           "total_balance_check": {
             "passed": 0,
@@ -327,15 +327,15 @@
           }
         },
         "error_catch": {
-          "tp": 12,
-          "fp": 13,
-          "fn": 2,
-          "tn": 23,
-          "precision": 0.48,
-          "recall": 0.8571428571428571,
-          "f1": 0.6153846153846153,
+          "tp": 14,
+          "fp": 24,
+          "fn": 0,
+          "tn": 12,
+          "precision": 0.3684210526315789,
+          "recall": 1.0,
+          "f1": 0.5384615384615384,
           "total": 50,
-          "flagged_rate": 0.5
+          "flagged_rate": 0.76
         },
         "latency_median_ms": 6282.126250000147,
         "latency_p95_ms": 17507.095990000722
@@ -352,8 +352,8 @@
       "model_versions": [
         "gemini-3.5-flash-lite"
       ],
-      "cache_hits": 49,
-      "fresh_calls": 1,
+      "cache_hits": 50,
+      "fresh_calls": 0,
       "metrics": {
         "num_samples": 50,
         "raw_json_valid_rate": 1.0,
@@ -476,12 +476,12 @@
           "recall": 0.6182572614107884,
           "f1": 0.5843137254901961
         },
-        "reconciliation_pass_rate": 0.88,
+        "reconciliation_pass_rate": 0.84,
         "check_counts": {
           "line_sum_check": {
-            "passed": 21,
-            "failed": 4,
-            "skipped": 25
+            "passed": 38,
+            "failed": 7,
+            "skipped": 5
           },
           "total_balance_check": {
             "passed": 10,
@@ -495,15 +495,15 @@
           }
         },
         "error_catch": {
-          "tp": 6,
+          "tp": 8,
           "fp": 0,
-          "fn": 41,
+          "fn": 39,
           "tn": 3,
           "precision": 1.0,
-          "recall": 0.1276595744680851,
-          "f1": 0.22641509433962262,
+          "recall": 0.1702127659574468,
+          "f1": 0.2909090909090909,
           "total": 50,
-          "flagged_rate": 0.12
+          "flagged_rate": 0.16
         },
         "latency_median_ms": 6263.291350000145,
         "latency_p95_ms": 20609.95139499881
