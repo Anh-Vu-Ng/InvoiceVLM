@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InvoiceVLM-IDP — Invoice Extraction Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 class="brand-title">InvoiceVLM-IDP</h1>
+          <p class="brand-subtitle">Structured extraction &amp; Decimal reconciliation</p>
+        </div>
+      </div>
+
+      <div id="health-pill" class="health-pill health-loading" role="status" aria-live="polite">
+        <span class="health-dot" aria-hidden="true"></span>
+        <span id="health-text">Connecting to API…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Panel: Input & Preview -->
+    <section class="panel" aria-labelledby="document-heading">
+      <div class="panel-header">
+        <h2 id="document-heading" class="panel-title">Document</h2>
+        <div class="preview-tools">
+          <button
+            type="button"
+            id="zoom-toggle-btn"
+            class="btn btn-ghost btn-sm"
+            hidden
+            aria-pressed="false"
+          >
+            Zoom in
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-body document-body">
+        <input
+          id="file-input"
+          class="visually-hidden"
+          type="file"
+          accept=".png,.jpg,.jpeg,.webp,.pdf"
+          aria-label="Choose invoice image or PDF file"
+        >
+
+        <div
+          id="dropzone"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          aria-describedby="upload-hint"
+        >
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </span>
+          <p class="dropzone-primary">Drop an invoice here or <span class="dropzone-link">browse files</span></p>
+          <p id="upload-hint" class="dropzone-hint">PNG, JPG, WEBP, or PDF &middot; Up to 10 pages &middot; 20 MB max</p>
+        </div>
+
+        <div id="file-bar" class="file-bar" hidden>
+          <div class="file-meta">
+            <span id="file-name" class="file-name"></span>
+            <span id="file-size" class="file-size tabular"></span>
+          </div>
+          <div class="file-actions">
+            <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+            <button type="button" id="extract-btn" class="btn btn-primary">
+              <span id="extract-btn-label">Extract Invoice</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="preview-stage" class="preview-stage">
+          <div id="preview-empty" class="empty-state">
+            <svg class="empty-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <p class="empty-title">No document selected</p>
+            <p class="empty-text">Upload a single-page image or a multi-page PDF to preview it alongside the extracted fields.</p>
+          </div>
+          <div id="image-preview-wrap" class="image-preview-wrap" hidden>
+            <img id="image-preview" class="image-preview" alt="Selected invoice preview">
+          </div>
+          <div id="pdf-preview-wrap" class="pdf-preview-wrap" hidden></div>
+        </div>
+
+        <div id="page-nav" class="page-nav" hidden aria-label="PDF page navigation">
+          <button type="button" id="prev-page-btn" class="btn btn-secondary btn-sm">
+            Previous
+          </button>
+          <span id="page-indicator" class="page-indicator tabular" aria-live="polite">Page 1 of 1</span>
+          <button type="button" id="next-page-btn" class="btn btn-secondary btn-sm">
+            Next
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Extraction & Reconciliation -->
+    <section class="panel" aria-labelledby="results-heading">
+      <div class="panel-header">
+        <h2 id="results-heading" class="panel-title">Extraction &amp; Reconciliation</h2>
+        <div id="telemetry-bar" class="telemetry-bar" hidden aria-label="Processing metrics">
+          <span id="telemetry-pages" class="telemetry-chip tabular"></span>
+          <span id="telemetry-latency" class="telemetry-chip tabular"></span>
+          <span id="telemetry-backend" class="telemetry-chip"></span>
+        </div>
+      </div>
+
+      <div class="panel-body results-body">
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <div class="error-content">
+            <p id="error-title" class="error-title">Extraction failed</p>
+            <p id="error-detail" class="error-detail"></p>
+          </div>
+          <button type="button" id="dismiss-error-btn" class="btn btn-ghost btn-sm" aria-label="Dismiss error">
+            Dismiss
+          </button>
+        </div>
+
+        <div id="loading-skeleton" class="skeleton-wrap" role="status" aria-busy="true" aria-label="Extracting invoice fields" hidden>
+          <div class="skeleton-line skeleton-badge"></div>
+          <div class="skeleton-block">
+            <div class="skeleton-line skeleton-md"></div>
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-lg"></div>
+          </div>
+          <div class="skeleton-grid">
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-full"></div>
+          </div>
+          <div class="skeleton-block">
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-full"></div>
+            <div class="skeleton-line skeleton-lg"></div>
+          </div>
+        </div>
+
+        <div id="results-empty" class="empty-state results-empty-state">
+          <svg class="empty-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <p class="empty-title">Ready to inspect</p>
+          <p class="empty-text">After extraction, this panel shows deterministic accounting reconciliation checks, normalized header &amp; total fields, line items, and downloadable JSON.</p>
+        </div>
+
+        <div id="results-content" class="results-content" hidden>
+          <div id="verdict-row" class="verdict-row">
+            <span id="verdict-badge" class="verdict-badge"></span>
+            <p id="verdict-summary" class="verdict-summary"></p>
+          </div>
+
+          <div class="tablist" role="tablist" aria-label="Result view">
+            <button
+              type="button"
+              id="tab-structured"
+              class="tab-btn"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-structured"
+              tabindex="0"
+            >
+              Structured
+            </button>
+            <button
+              type="button"
+              id="tab-json"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-json"
+              tabindex="-1"
+            >
+              Raw JSON
+            </button>
+          </div>
+
+          <div id="panel-structured" class="tab-panel" role="tabpanel" aria-labelledby="tab-structured">
+            <section class="data-section" aria-labelledby="recon-heading">
+              <div class="section-head">
+                <h3 id="recon-heading" class="section-title">Financial Reconciliation</h3>
+              </div>
+              <div id="warnings-list" class="warnings-list" hidden></div>
+              <div id="checks-list" class="checks-list"></div>
+            </section>
+
+            <section class="data-section" aria-labelledby="header-heading">
+              <div class="section-head">
+                <h3 id="header-heading" class="section-title">Invoice Header &amp; Totals</h3>
+              </div>
+              <dl id="header-grid" class="header-grid"></dl>
+              <dl id="totals-grid" class="totals-grid"></dl>
+            </section>
+
+            <section class="data-section" aria-labelledby="items-heading">
+              <div class="section-head">
+                <h3 id="items-heading" class="section-title">Line Items</h3>
+                <span id="items-count" class="count-label tabular"></span>
+              </div>
+              <div class="table-scroll">
+                <table class="items-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-index">#</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" class="col-num">Qty</th>
+                      <th scope="col" class="col-num">Unit Price</th>
+                      <th scope="col" class="col-num">Tax Rate</th>
+                      <th scope="col" class="col-num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="items-tbody"></tbody>
+                </table>
+              </div>
+              <p id="items-empty" class="muted-note" hidden>No line items were extracted from this document.</p>
+            </section>
+          </div>
+
+          <div id="panel-json" class="tab-panel" role="tabpanel" aria-labelledby="tab-json" hidden>
+            <div class="json-toolbar">
+              <span class="json-label">ExtractionResponse payload</span>
+              <div class="json-actions">
+                <button type="button" id="copy-json-btn" class="btn btn-secondary btn-sm">
+                  Copy JSON
+                </button>
+                <button type="button" id="download-json-btn" class="btn btn-secondary btn-sm">
+                  Download JSON
+                </button>
+              </div>
+            </div>
+            <pre class="json-pre"><code id="raw-json-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
